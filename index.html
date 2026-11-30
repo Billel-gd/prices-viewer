@@ -13,2797 +13,789 @@
   <title>مراقب الأسعار + شارت TradingView</title>
   <style>
     :root[data-theme="dark"] {
-      --bg: #161a1e;
-      --card: #1e2329;
-      --border: #2b3139;
-      --text: #eaecef;
-      --muted: #848e9c;
-      --tag-bg: #2b3139;
-      --flash-up: rgba(14, 203, 129, 0.18);
-      --flash-down: rgba(246, 70, 93, 0.18);
+      --bg:#161a1e; --card:#1e2329; --border:#2b3139; --text:#eaecef; --muted:#848e9c;
+      --tag:#2b3139; --upBg:rgba(14,203,129,.18); --dnBg:rgba(246,70,93,.18);
     }
     :root[data-theme="light"] {
-      --bg: #f5f7fa;
-      --card: #ffffff;
-      --border: #e2e8f0;
-      --text: #1e293b;
-      --muted: #64748b;
-      --tag-bg: #f1f5f9;
-      --flash-up: rgba(14, 203, 129, 0.14);
-      --flash-down: rgba(246, 70, 93, 0.14);
-    }
-    :root {
-      --green: #0ecb81;
-      --red: #f6465d;
-      --accent: #f0b90b;
-    }
-
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-    body {
-      background: var(--bg); color: var(--text); padding: 14px;
-      max-width: 580px; margin: 0 auto; transition: background-color 0.2s ease, color 0.2s ease;
-    }
-
-    header {
-      padding-bottom: 12px; border-bottom: 1px solid var(--border); margin-bottom: 12px;
-    }
-    .header-top {
-      display: grid; grid-template-columns: 1fr auto 1fr; align-items: start; gap: 8px;
-    }
-    .menu-slot { display: flex; justify-content: flex-start; align-items: center; }
-    .center-slot { display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 6px; }
-    .timer-slot { display: flex; justify-content: flex-end; align-items: center; }
-    .icon-only-btn {
-      width: 34px; height: 32px; padding: 0;
-      display: inline-flex; align-items: center; justify-content: center;
-      font-size: 16px; line-height: 1;
-    }
-
-    .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--red); display: inline-block; }
-    .dot.live { background: var(--green); box-shadow: 0 0 8px var(--green); }
-
-    .pnl-chevron-btn {
-      background: transparent; border: none; color: var(--muted);
-      width: 24px; height: 18px;
-      display: inline-flex; align-items: center; justify-content: center;
-      cursor: pointer; padding: 0; transition: color 0.15s ease;
-    }
-    .pnl-chevron-btn:hover { color: var(--text); }
-    .pnl-chevron-btn svg {
-      width: 14px; height: 14px;
-      transition: transform 0.2s ease;
-      transform: rotate(0deg);
-    }
-    .pnl-chevron-btn.flipped svg {
-      transform: rotate(180deg);
-    }
-
-    .session-timer {
-      display: inline-flex; align-items: center; gap: 5px;
-      background: var(--card); border: 1px solid var(--border);
-      padding: 4px 9px; border-radius: 999px;
-      font-size: 11px; font-weight: 700; direction: ltr;
-      font-variant-numeric: tabular-nums;
-      cursor: pointer; transition: transform 0.12s ease, border-color 0.15s ease;
-    }
-    .session-timer:active { transform: scale(0.98); }
-    .session-timer .cur-lbl { font-weight: 800; }
-    .session-timer .arrow-sep { color: var(--muted); font-weight: 600; }
-    .session-timer .next-lbl { color: var(--muted); font-weight: 600; }
-    .session-timer .cd-val { color: var(--accent); font-weight: 700; }
-    .session-timer.sess-pre { border-color: rgba(245, 158, 11, 0.45); color: #f59e0b; }
-    .session-timer.sess-open { border-color: rgba(16, 185, 129, 0.45); color: #10b981; }
-    .session-timer.sess-post { border-color: rgba(168, 85, 247, 0.45); color: #a855f7; }
-    .session-timer.sess-night { border-color: rgba(59, 130, 246, 0.45); color: #3b82f6; }
-    .session-timer.sess-closed { border-color: rgba(156, 163, 175, 0.4); color: #9ca3af; }
-
-    .actions {
-      display: none; gap: 6px; flex-wrap: wrap;
-      margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border);
-    }
-    .actions.show { display: flex; }
-    .btn {
-      background: var(--card); color: var(--text); border: 1px solid var(--border);
-      padding: 6px 10px; border-radius: 6px; font-size: 12px; cursor: pointer; font-weight: 600;
-    }
-    .btn.active-mode { border-color: var(--accent); color: var(--accent); }
-    .btn-accent { background: var(--accent); color: #161a1e; border: none; font-weight: 700; }
-    .btn-sm { padding: 4px 8px; font-size: 11px; }
-
-    .quick-chips {
-      display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; align-items: center;
-    }
-    .chip-btn {
-      background: var(--bg); color: var(--text); border: 1px solid var(--border);
-      padding: 4px 8px; border-radius: 999px; font-size: 11px; font-weight: 700;
-      cursor: pointer; direction: ltr;
-    }
-    .chip-btn:hover { border-color: var(--accent); color: var(--accent); }
-
-    .toast {
-      position: sticky; top: 8px; z-index: 50;
-      background: var(--card); border: 1px solid var(--accent); border-right: 4px solid var(--accent);
-      padding: 10px 12px; border-radius: 8px; margin-bottom: 12px;
-      display: none; justify-content: space-between; align-items: center; gap: 8px;
-      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
-    }
-    .toast.show { display: flex; }
-    .toast-msg { font-size: 13px; font-weight: 700; }
-
-    .cal-banner {
-      background: var(--card); border: 1px solid var(--border); border-right: 3px solid var(--accent);
-      border-radius: 8px; padding: 8px 11px; margin-bottom: 10px;
-      font-size: 11.5px; line-height: 1.55; display: none;
-    }
-    .cal-banner.show { display: block; }
-    .cal-line { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 2px 0; flex-wrap: wrap; }
-    .cal-badge-holiday { color: var(--red); font-weight: 700; }
-    .cal-badge-early { color: var(--accent); font-weight: 700; }
-    .cal-badge-event { color: #38bdf8; font-weight: 700; }
-
-    .summary-bar {
-      display: flex; justify-content: space-between; align-items: center; gap: 8px;
-      background: var(--card); border: 1px solid var(--border); border-radius: 8px;
-      padding: 8px 12px; margin-bottom: 10px; font-size: 12px; direction: ltr;
-    }
-    .summary-bar.hidden-frame {
-      display: none;
-    }
-    .pnl-pos { color: var(--green); font-weight: 700; }
-    .pnl-neg { color: var(--red); font-weight: 700; }
-    .pnl-flat { color: var(--muted); font-weight: 700; }
-
-    .panel {
-      background: var(--card); border: 1px solid var(--border); border-radius: 10px;
-      padding: 12px; margin-bottom: 14px; display: none;
-    }
-    .panel.show { display: block; }
-    .tabs { display: flex; gap: 6px; margin-bottom: 10px; flex-wrap: wrap; }
-    .tab-btn {
-      flex: 1; min-width: 72px; padding: 7px; border-radius: 6px; border: 1px solid var(--border);
-      background: var(--bg); color: var(--muted); font-size: 12px; font-weight: 700; cursor: pointer;
-    }
-    .tab-btn.active { background: var(--accent); color: #161a1e; border-color: var(--accent); }
-
-    .row-input { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
-    select, input {
-      background: var(--bg); border: 1px solid var(--border); color: var(--text);
-      padding: 8px 10px; border-radius: 6px; font-size: 13px; outline: none;
-    }
-    input { flex: 1; min-width: 90px; direction: ltr; }
-    input.rtl-input { direction: rtl; }
-    select { cursor: pointer; }
-
-    .side-badge {
-      font-size: 10px; padding: 1px 6px; border-radius: 4px; font-weight: 700;
-      display: inline-block; margin-left: 4px;
-    }
-    .side-long { background: rgba(14, 203, 129, 0.16); color: var(--green); }
-    .side-short { background: rgba(246, 70, 93, 0.16); color: var(--red); }
-
-    .tv-cal-wrap {
-      margin-top: 8px;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      overflow: hidden;
-      background: var(--bg);
-      min-height: 360px;
-      direction: ltr;
-    }
-    .tv-cal-toolbar {
-      display: flex; justify-content: space-between; align-items: center; gap: 6px;
-      padding: 8px 10px; border-bottom: 1px solid var(--border);
-      background: var(--card); direction: rtl; flex-wrap: wrap;
-    }
-
-    .sub-section { margin-top: 12px; border-top: 1px solid var(--border); padding-top: 10px; }
-    .sub-title { font-size: 12px; color: var(--muted); margin-bottom: 8px; display: flex; justify-content: space-between; }
-    .sub-list { display: flex; flex-direction: column; gap: 6px; direction: ltr; }
-    .sub-row {
-      display: flex; justify-content: space-between; align-items: center; gap: 8px;
-      background: var(--bg); border: 1px solid var(--border); padding: 8px 10px; border-radius: 7px; font-size: 12px;
-    }
-    .sub-row.triggered { border-color: var(--green); opacity: 0.85; }
-    .alert-status { font-size: 10px; padding: 2px 6px; border-radius: 4px; font-weight: 700; }
-    .st-active { background: rgba(240, 185, 11, 0.16); color: var(--accent); }
-    .st-done { background: rgba(14, 203, 129, 0.16); color: var(--green); }
-
-    .backup-box {
-      background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
-      padding: 10px; margin-top: 8px; font-size: 12px; color: var(--muted); line-height: 1.6;
-    }
-    .backup-actions { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
-
-    .table-head {
-      display: grid; grid-template-columns: 1.45fr 1.05fr 0.9fr;
-      color: var(--muted); font-size: 11px; padding: 0 6px 8px; direction: ltr;
-    }
-    .table-head span:nth-child(2), .table-head span:nth-child(3) { text-align: right; }
-
-    .list { display: flex; flex-direction: column; gap: 6px; direction: ltr; }
-    .item {
-      display: grid; grid-template-columns: 1.45fr 1.05fr 0.9fr; align-items: center;
-      background: var(--card); border: 1px solid var(--border); padding: 11px 10px; border-radius: 8px;
-      transition: background-color 0.25s ease, transform 0.12s ease, box-shadow 0.12s ease, border-color 0.15s ease;
-      position: relative;
-      user-select: none;
-      -webkit-user-select: none;
-      -webkit-touch-callout: none;
-    }
-    .item.has-alert { border-left: 3px solid var(--accent); }
-    .item.long-pressing {
-      border-color: var(--accent);
-      box-shadow: 0 0 0 1px var(--accent), 0 6px 18px rgba(240, 185, 11, 0.22);
-    }
-    .item.dragging {
-      opacity: 0.92;
-      border-color: var(--accent);
-      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.45);
-      transform: scale(1.015);
-      z-index: 20;
-    }
-    .flash-up { background-color: var(--flash-up); }
-    .flash-down { background-color: var(--flash-down); }
-
-    .sym-wrap { display: flex; align-items: center; gap: 6px; }
-
-    .drag-handle {
-      display: none;
-      align-items: center; justify-content: center;
-      width: 26px; height: 34px;
-      border-radius: 6px;
-      background: var(--bg);
-      border: 1px solid var(--border);
-      color: var(--accent);
-      font-size: 14px;
-      font-weight: 700;
-      cursor: grab;
-      user-select: none;
-      -webkit-user-select: none;
-      touch-action: none;
-    }
-    .edit-mode .drag-handle { display: flex; }
-
-    .edit-controls { display: none; flex-direction: column; gap: 2px; }
-    .edit-mode .edit-controls { display: flex; }
-    .move-btn {
-      background: var(--bg); border: 1px solid var(--border); color: var(--text);
-      font-size: 9px; line-height: 1; border-radius: 3px; cursor: pointer; padding: 2px 5px;
-    }
-    .move-btn:disabled { opacity: 0.3; cursor: default; }
-
-    .del-btn {
-      background: rgba(246, 70, 93, 0.15); border: 1px solid var(--red); color: var(--red);
-      font-size: 11px; border-radius: 4px; cursor: pointer; padding: 3px 6px; display: none;
-    }
-    .edit-mode .del-btn { display: inline-block; }
-
-    .sym { font-weight: 700; font-size: 15px; display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
-    .tag {
-      font-size: 10px; padding: 2px 6px; border-radius: 4px;
-      background: var(--tag-bg); color: var(--accent); font-weight: 600;
-      display: inline-flex; align-items: center; gap: 4px; line-height: 1.1;
-    }
-    .tag svg, .session-timer svg, .smap-head-title svg { width: 12px; height: 12px; flex-shrink: 0; }
-    .tag.sess-pre { color: #f59e0b; }
-    .tag.sess-open { color: #10b981; }
-    .tag.sess-post { color: #a855f7; }
-    .tag.sess-night { color: #3b82f6; }
-    .tag.sess-closed { color: #9ca3af; }
-    .tag.crypto-tag { color: #38bdf8; }
-    .tag.perp-tag { color: #c084fc; }
-    .tag.index-tag { color: #fb923c; }
-    .tag.bell-tag { color: var(--green); }
-    .sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
-    .pos-sub { font-size: 11px; margin-top: 2px; font-variant-numeric: tabular-nums; }
-
-    .price-col { text-align: right; }
-    .price { font-weight: 700; font-size: 15px; font-variant-numeric: tabular-nums; }
-    .prev { font-size: 11px; color: var(--muted); margin-top: 2px; font-variant-numeric: tabular-nums; }
-    .vol-sub { font-size: 10.5px; color: var(--muted); margin-top: 1px; font-variant-numeric: tabular-nums; }
-
-    .chg-col { display: flex; justify-content: flex-end; }
-    .badge {
-      min-width: 76px; text-align: center; padding: 6px 8px; border-radius: 5px;
-      font-weight: 700; font-size: 13px; color: #fff; background: var(--muted);
-      font-variant-numeric: tabular-nums;
-    }
-    .badge.up { background: var(--green); }
-    .badge.down { background: var(--red); }
-
-    .status-bar {
-      text-align: center; font-size: 11px; color: var(--muted); margin-top: 12px;
-    }
-
-    /* Long-Press Insert Modal */
-    .insert-modal {
-      position: fixed; inset: 0; z-index: 88;
-      background: rgba(0, 0, 0, 0.72);
-      display: none; align-items: center; justify-content: center;
-      padding: 16px;
-    }
-    .insert-modal.show { display: flex; }
-    .insert-card {
-      width: 100%; max-width: 420px;
-      background: var(--card); border: 1px solid var(--border);
-      border-radius: 14px; padding: 14px;
-      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
-    }
-    .insert-head {
-      display: flex; justify-content: space-between; align-items: center; gap: 8px;
-      padding-bottom: 10px; border-bottom: 1px solid var(--border);
-    }
-    .insert-target { font-size: 14px; font-weight: 800; color: var(--accent); direction: ltr; }
-    .pos-choice-row {
-      display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px;
-    }
-    .pos-choice-btn {
-      padding: 9px 10px; border-radius: 8px;
-      border: 1px solid var(--border); background: var(--bg);
-      color: var(--text); font-size: 12.5px; font-weight: 700;
-      cursor: pointer; transition: all 0.15s ease;
-    }
-    .pos-choice-btn.active {
-      background: var(--accent); color: #161a1e; border-color: var(--accent);
-    }
-
-    /* Session Map Modal */
-    .smap-modal {
-      position: fixed; inset: 0; z-index: 85;
-      background: rgba(0, 0, 0, 0.72);
-      display: none; align-items: flex-end; justify-content: center;
-    }
-    .smap-modal.show { display: flex; }
-    .smap-sheet {
-      width: 100%; max-width: 580px; max-height: 90vh; overflow-y: auto;
-      background: var(--card); border-top: 1px solid var(--border);
-      border-top-left-radius: 16px; border-top-right-radius: 16px;
-      padding: 14px 14px 20px; direction: ltr;
-      box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.45);
-    }
-    .smap-top {
-      display: flex; justify-content: space-between; align-items: flex-start; gap: 10px;
-      padding-bottom: 10px; border-bottom: 1px solid var(--border);
-    }
-    .smap-head-title {
-      display: flex; align-items: center; gap: 6px;
-      font-size: 16px; font-weight: 800;
-    }
-    .smap-head-title svg { width: 16px; height: 16px; }
-    .smap-sub-range { font-size: 12px; color: var(--muted); margin-top: 3px; font-variant-numeric: tabular-nums; }
-    .smap-next-line { font-size: 12px; color: var(--text); margin-top: 4px; font-variant-numeric: tabular-nums; }
-    .smap-next-line strong { color: var(--accent); }
-
-    .smap-axis-wrap {
-      position: relative; margin-top: 14px; padding-top: 22px; padding-bottom: 6px;
-    }
-    .smap-ticks {
-      display: flex; justify-content: space-between;
-      font-size: 10.5px; color: var(--muted); font-variant-numeric: tabular-nums;
-      margin-bottom: 6px; padding-left: 38px;
-    }
-    .smap-grid-area {
-      position: relative; padding-left: 38px;
-    }
-    .smap-day-row {
-      display: flex; align-items: center; gap: 8px;
-      height: 28px; padding: 2px 4px; border-radius: 6px;
-      margin-left: -38px;
-    }
-    .smap-day-row.is-today {
-      background: rgba(240, 185, 11, 0.09);
-    }
-    .smap-day-lbl {
-      width: 30px; font-size: 11px; font-weight: 700; color: var(--muted);
-      text-align: left; flex-shrink: 0;
-    }
-    .smap-day-row.is-today .smap-day-lbl { color: var(--accent); }
-    .smap-track {
-      position: relative; flex: 1; height: 7px; border-radius: 999px;
-      background: rgba(156, 163, 175, 0.22); overflow: visible;
-    }
-    .smap-seg {
-      position: absolute; top: 0; bottom: 0; border-radius: 999px;
-    }
-    .smap-seg.c-night { background: #3b82f6; }
-    .smap-seg.c-pre { background: #f59e0b; }
-    .smap-seg.c-open { background: #10b981; }
-    .smap-seg.c-post { background: #a855f7; }
-
-    .smap-now-line {
-      position: absolute; top: 18px; bottom: 4px; width: 1.5px;
-      border-left: 1.5px dashed var(--text); opacity: 0.85;
-      pointer-events: none; z-index: 5;
-    }
-    .smap-now-badge {
-      position: absolute; top: -18px; transform: translateX(-50%);
-      background: var(--text); color: var(--bg);
-      font-size: 10px; font-weight: 800; padding: 1px 5px; border-radius: 4px;
-      font-variant-numeric: tabular-nums; white-space: nowrap;
-    }
-
-    .smap-legend {
-      display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px 10px;
-      margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border);
-    }
-    .smap-leg-item { display: flex; flex-direction: column; gap: 2px; }
-    .smap-leg-head { display: flex; align-items: center; gap: 5px; font-size: 11.5px; font-weight: 700; }
-    .smap-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
-    .smap-leg-liq { font-size: 10.5px; color: var(--muted); padding-left: 13px; }
-
-    .smap-note {
-      margin-top: 10px; padding: 8px 10px; border-radius: 8px;
-      background: var(--bg); border: 1px solid var(--border);
-      font-size: 11px; color: var(--muted); line-height: 1.5; direction: rtl;
-    }
-
-    .tv-modal {
-      position: fixed; inset: 0; z-index: 90;
-      background: rgba(0, 0, 0, 0.78);
-      display: none; align-items: stretch; justify-content: center;
-    }
-    .tv-modal.show { display: flex; }
-    .tv-shell {
-      width: 100%; height: 100%;
-      background: var(--card);
-      display: flex; flex-direction: column;
-    }
-    .tv-topbar {
-      display: flex; justify-content: space-between; align-items: center; gap: 6px;
-      padding: 8px 10px; border-bottom: 1px solid var(--border); direction: ltr; flex-wrap: wrap;
-    }
-    .tv-sym-box { display: flex; align-items: center; gap: 6px; font-weight: 700; font-size: 12px; flex-wrap: wrap; }
-    .tv-sym-input {
-      width: 125px; padding: 5px 8px; font-size: 12px; border-radius: 5px;
-    }
-    .tv-tf-bar {
-      display: flex; align-items: center; gap: 4px; padding: 6px 10px;
-      border-bottom: 1px solid var(--border); direction: ltr; flex-wrap: wrap;
-      background: var(--bg);
-    }
-    .tf-chip {
-      background: var(--card); color: var(--muted); border: 1px solid var(--border);
-      padding: 3px 7px; border-radius: 5px; font-size: 11px; font-weight: 700; cursor: pointer;
-    }
-    .tf-chip.active { background: var(--accent); color: #161a1e; border-color: var(--accent); }
-    #tvFullContainer {
-      flex: 1; width: 100%; height: 100%; min-height: 0; direction: ltr;
-      touch-action: none;
-    }
-    .sym-click { cursor: pointer; text-decoration: underline; text-decoration-color: transparent; transition: text-decoration-color 0.15s; }
-    .sym-click:active { text-decoration-color: var(--accent); }
+      --bg:#f5f7fa; --card:#fff; --border:#e2e8f0; --text:#1e293b; --muted:#64748b;
+      --tag:#f1f5f9; --upBg:rgba(14,203,129,.14); --dnBg:rgba(246,70,93,.14);
+    }
+    :root { --g:#0ecb81; --r:#f6465d; --acc:#f0b90b; }
+    * { box-sizing:border-box; margin:0; padding:0; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; }
+    body { background:var(--bg); color:var(--text); padding:14px; max-width:580px; margin:0 auto; transition:background-color .2s,color .2s; }
+    header { padding-bottom:12px; border-bottom:1px solid var(--border); margin-bottom:12px; }
+    .hdr-top { display:grid; grid-template-columns:1fr auto 1fr; align-items:start; gap:8px; }
+    .hdr-c { display:flex; flex-direction:column; align-items:center; gap:6px; }
+    .hdr-r { display:flex; justify-content:flex-end; }
+    .dot { width:10px; height:10px; border-radius:50%; background:var(--r); display:inline-block; }
+    .dot.live { background:var(--g); box-shadow:0 0 8px var(--g); }
+    .chev { background:none; border:none; color:var(--muted); width:24px; height:18px; display:inline-flex; align-items:center; justify-content:center; cursor:pointer; }
+    .chev svg { width:14px; height:14px; transition:transform .2s; }
+    .chev.flip svg { transform:rotate(180deg); }
+    .btn { background:var(--card); color:var(--text); border:1px solid var(--border); padding:6px 10px; border-radius:6px; font-size:12px; cursor:pointer; font-weight:600; }
+    .btn-i { width:34px; height:32px; padding:0; display:inline-flex; align-items:center; justify-content:center; font-size:16px; }
+    .btn.on { border-color:var(--acc); color:var(--acc); }
+    .btn-acc { background:var(--acc); color:#161a1e; border:none; font-weight:700; }
+    .btn-sm { padding:4px 8px; font-size:11px; }
+    .btn-del { color:var(--r); border-color:var(--r); }
+    .actions { display:none; gap:6px; flex-wrap:wrap; margin-top:10px; padding-top:10px; border-top:1px solid var(--border); }
+    .actions.show { display:flex; }
+    .sess-pill { display:inline-flex; align-items:center; gap:5px; background:var(--card); border:1px solid var(--border); padding:4px 9px; border-radius:999px; font-size:11px; font-weight:700; direction:ltr; font-variant-numeric:tabular-nums; cursor:pointer; }
+    .sess-pill .arr,.sess-pill .nxt { color:var(--muted); font-weight:600; }
+    .sess-pill .cd { color:var(--acc); }
+    .s-P { border-color:rgba(245,158,11,.45); color:#f59e0b; }
+    .s-R { border-color:rgba(16,185,129,.45); color:#10b981; }
+    .s-A { border-color:rgba(168,85,247,.45); color:#a855f7; }
+    .s-O { border-color:rgba(59,130,246,.45); color:#3b82f6; }
+    .s-C { border-color:rgba(156,163,175,.4); color:#9ca3af; }
+    .toast { position:sticky; top:8px; z-index:50; background:var(--card); border:1px solid var(--acc); border-right:4px solid var(--acc); padding:10px 12px; border-radius:8px; margin-bottom:12px; display:none; justify-content:space-between; align-items:center; gap:8px; box-shadow:0 6px 20px rgba(0,0,0,.35); font-size:13px; font-weight:700; }
+    .toast.show { display:flex; }
+    .banner { background:var(--card); border:1px solid var(--border); border-right:3px solid var(--acc); border-radius:8px; padding:8px 11px; margin-bottom:10px; font-size:11.5px; line-height:1.55; display:none; }
+    .banner.show { display:block; }
+    .cal-line { display:flex; justify-content:space-between; gap:8px; flex-wrap:wrap; }
+    .sum-bar { display:flex; justify-content:space-between; align-items:center; background:var(--card); border:1px solid var(--border); border-radius:8px; padding:8px 12px; margin-bottom:10px; font-size:12px; direction:ltr; }
+    .sum-bar.hide { display:none; }
+    .pos { color:var(--g); font-weight:700; }
+    .neg { color:var(--r); font-weight:700; }
+    .flat { color:var(--muted); font-weight:700; }
+    .panel { background:var(--card); border:1px solid var(--border); border-radius:10px; padding:12px; margin-bottom:14px; display:none; }
+    .panel.show { display:block; }
+    .tabs { display:flex; gap:6px; margin-bottom:10px; flex-wrap:wrap; }
+    .tab { flex:1; min-width:72px; padding:7px; border-radius:6px; border:1px solid var(--border); background:var(--bg); color:var(--muted); font-size:12px; font-weight:700; cursor:pointer; }
+    .tab.on { background:var(--acc); color:#161a1e; border-color:var(--acc); }
+    .row-in { display:flex; gap:6px; margin-top:8px; flex-wrap:wrap; }
+    select,input { background:var(--bg); border:1px solid var(--border); color:var(--text); padding:8px 10px; border-radius:6px; font-size:13px; outline:none; }
+    input { flex:1; min-width:90px; direction:ltr; }
+    input.rtl { direction:rtl; }
+    .chips { display:flex; gap:6px; flex-wrap:wrap; margin-top:8px; align-items:center; }
+    .chip { background:var(--bg); color:var(--text); border:1px solid var(--border); padding:4px 8px; border-radius:999px; font-size:11px; font-weight:700; cursor:pointer; direction:ltr; }
+    .chip:hover { border-color:var(--acc); color:var(--acc); }
+    .side { font-size:10px; padding:1px 6px; border-radius:4px; font-weight:700; display:inline-block; margin-left:4px; }
+    .side.LONG { background:rgba(14,203,129,.16); color:var(--g); }
+    .side.SHORT { background:rgba(246,70,93,.16); color:var(--r); }
+    .sub-sec { margin-top:12px; border-top:1px solid var(--border); padding-top:10px; }
+    .sub-hd { font-size:12px; color:var(--muted); margin-bottom:8px; display:flex; justify-content:space-between; }
+    .sub-list { display:flex; flex-direction:column; gap:6px; direction:ltr; }
+    .sub-row { display:flex; justify-content:space-between; align-items:center; gap:8px; background:var(--bg); border:1px solid var(--border); padding:8px 10px; border-radius:7px; font-size:12px; }
+    .st-pill { font-size:10px; padding:2px 6px; border-radius:4px; font-weight:700; }
+    .st-on { background:rgba(240,185,11,.16); color:var(--acc); }
+    .st-off { background:rgba(14,203,129,.16); color:var(--g); }
+    .box { background:var(--bg); border:1px solid var(--border); border-radius:8px; padding:10px; margin-top:8px; font-size:12px; color:var(--muted); line-height:1.6; }
+    .tv-cal { margin-top:8px; border:1px solid var(--border); border-radius:8px; overflow:hidden; background:var(--bg); min-height:360px; direction:ltr; }
+    .tv-cal-bar { display:flex; justify-content:space-between; align-items:center; gap:6px; padding:8px 10px; border-bottom:1px solid var(--border); background:var(--card); direction:rtl; flex-wrap:wrap; }
+    .t-head { display:grid; grid-template-columns:1.45fr 1.05fr .9fr; color:var(--muted); font-size:11px; padding:0 6px 8px; direction:ltr; }
+    .t-head span:nth-child(2),.t-head span:nth-child(3) { text-align:right; }
+    .list { display:flex; flex-direction:column; gap:6px; direction:ltr; }
+    .item { display:grid; grid-template-columns:1.45fr 1.05fr .9fr; align-items:center; background:var(--card); border:1px solid var(--border); padding:11px 10px; border-radius:8px; transition:background-color .25s,transform .12s,box-shadow .12s,border-color .15s; position:relative; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; }
+    .item.alerted { border-left:3px solid var(--acc); }
+    .item.lp { border-color:var(--acc); box-shadow:0 0 0 1px var(--acc),0 6px 18px rgba(240,185,11,.22); }
+    .item.drag { opacity:.92; border-color:var(--acc); box-shadow:0 8px 22px rgba(0,0,0,.45); transform:scale(1.015); z-index:20; }
+    .f-up { background:var(--upBg); }
+    .f-dn { background:var(--dnBg); }
+    .sym-w { display:flex; align-items:center; gap:6px; }
+    .handle,.ed-c,.del { display:none; }
+    .edit .handle { display:flex; align-items:center; justify-content:center; width:26px; height:34px; border-radius:6px; background:var(--bg); border:1px solid var(--border); color:var(--acc); font-size:14px; font-weight:700; cursor:grab; touch-action:none; }
+    .edit .ed-c { display:flex; flex-direction:column; gap:2px; }
+    .edit .del { display:inline-block; background:rgba(246,70,93,.15); border:1px solid var(--r); color:var(--r); font-size:11px; border-radius:4px; cursor:pointer; padding:3px 6px; }
+    .mv { background:var(--bg); border:1px solid var(--border); color:var(--text); font-size:9px; line-height:1; border-radius:3px; cursor:pointer; padding:2px 5px; }
+    .mv:disabled { opacity:.3; }
+    .sym { font-weight:700; font-size:15px; display:flex; align-items:center; gap:5px; flex-wrap:wrap; cursor:pointer; }
+    .tag { font-size:10px; padding:2px 6px; border-radius:4px; background:var(--tag); color:var(--acc); font-weight:600; display:inline-flex; align-items:center; gap:4px; }
+    .tag svg,.sess-pill svg,.smap-t svg { width:12px; height:12px; flex-shrink:0; }
+    .tag.s-P { color:#f59e0b; } .tag.s-R { color:#10b981; } .tag.s-A { color:#a855f7; } .tag.s-O { color:#3b82f6; } .tag.s-C { color:#9ca3af; }
+    .tag.CRYPTO { color:#38bdf8; } .tag.PERP { color:#c084fc; } .tag.INDEX { color:#fb923c; } .tag.bell { color:var(--g); }
+    .sub,.prev,.vol { font-size:11px; color:var(--muted); margin-top:2px; font-variant-numeric:tabular-nums; }
+    .pos-s { font-size:11px; margin-top:2px; font-variant-numeric:tabular-nums; }
+    .p-col { text-align:right; }
+    .price { font-weight:700; font-size:15px; font-variant-numeric:tabular-nums; }
+    .c-col { display:flex; justify-content:flex-end; }
+    .badge { min-width:76px; text-align:center; padding:6px 8px; border-radius:5px; font-weight:700; font-size:13px; color:#fff; background:var(--muted); font-variant-numeric:tabular-nums; }
+    .badge.up { background:var(--g); } .badge.down { background:var(--r); }
+    .foot { text-align:center; font-size:11px; color:var(--muted); margin-top:12px; }
+    .modal { position:fixed; inset:0; z-index:85; background:rgba(0,0,0,.72); display:none; align-items:center; justify-content:center; padding:16px; }
+    .modal.sheet { align-items:flex-end; padding:0; }
+    .modal.full { align-items:stretch; padding:0; z-index:90; }
+    .modal.show { display:flex; }
+    .card-m { width:100%; max-width:420px; background:var(--card); border:1px solid var(--border); border-radius:14px; padding:14px; box-shadow:0 12px 32px rgba(0,0,0,.5); }
+    .sheet-m { width:100%; max-width:580px; max-height:90vh; overflow-y:auto; background:var(--card); border-top:1px solid var(--border); border-radius:16px 16px 0 0; padding:14px 14px 20px; direction:ltr; }
+    .m-top { display:flex; justify-content:space-between; align-items:center; gap:8px; padding-bottom:10px; border-bottom:1px solid var(--border); }
+    .pos-2 { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:10px; }
+    .pos-b { padding:9px; border-radius:8px; border:1px solid var(--border); background:var(--bg); color:var(--text); font-size:12.5px; font-weight:700; cursor:pointer; }
+    .pos-b.on { background:var(--acc); color:#161a1e; border-color:var(--acc); }
+    .smap-t { display:flex; align-items:center; gap:6px; font-size:16px; font-weight:800; }
+    .smap-t svg { width:16px; height:16px; }
+    .ticks { display:flex; justify-content:space-between; font-size:10.5px; color:var(--muted); font-variant-numeric:tabular-nums; margin:14px 0 6px 38px; }
+    .grid-a { position:relative; padding-left:38px; padding-top:14px; }
+    .d-row { display:flex; align-items:center; gap:8px; height:28px; padding:2px 4px; border-radius:6px; margin-left:-38px; }
+    .d-row.today { background:rgba(240,185,11,.09); }
+    .d-lbl { width:30px; font-size:11px; font-weight:700; color:var(--muted); }
+    .d-row.today .d-lbl { color:var(--acc); }
+    .track { position:relative; flex:1; height:7px; border-radius:999px; background:rgba(156,163,175,.22); }
+    .seg { position:absolute; top:0; bottom:0; border-radius:999px; }
+    .seg.O { background:#3b82f6; } .seg.P { background:#f59e0b; } .seg.R { background:#10b981; } .seg.A { background:#a855f7; }
+    .now-l { position:absolute; top:0; bottom:4px; width:1.5px; border-left:1.5px dashed var(--text); opacity:.85; pointer-events:none; z-index:5; }
+    .now-b { position:absolute; top:-16px; transform:translateX(-50%); background:var(--text); color:var(--bg); font-size:10px; font-weight:800; padding:1px 5px; border-radius:4px; white-space:nowrap; }
+    .leg { display:grid; grid-template-columns:repeat(3,1fr); gap:8px 10px; margin-top:14px; padding-top:12px; border-top:1px solid var(--border); font-size:11.5px; }
+    .leg-dot { width:8px; height:8px; border-radius:50%; display:inline-block; margin-right:5px; }
+    .leg-s { font-size:10.5px; color:var(--muted); padding-left:13px; }
+    .note { margin-top:10px; padding:8px 10px; border-radius:8px; background:var(--bg); border:1px solid var(--border); font-size:11px; color:var(--muted); line-height:1.5; direction:rtl; }
+    .tv-sh { width:100%; height:100%; background:var(--card); display:flex; flex-direction:column; }
+    .tv-bar { display:flex; justify-content:space-between; align-items:center; gap:6px; padding:8px 10px; border-bottom:1px solid var(--border); direction:ltr; flex-wrap:wrap; }
+    .tv-tfs { display:flex; gap:4px; padding:6px 10px; border-bottom:1px solid var(--border); direction:ltr; flex-wrap:wrap; background:var(--bg); }
+    .tf { background:var(--card); color:var(--muted); border:1px solid var(--border); padding:3px 7px; border-radius:5px; font-size:11px; font-weight:700; cursor:pointer; }
+    .tf.on { background:var(--acc); color:#161a1e; border-color:var(--acc); }
+    #tvBox { flex:1; width:100%; height:100%; min-height:0; direction:ltr; touch-action:none; }
   </style>
 </head>
 <body>
-
   <header>
-    <div class="header-top">
-      <div class="menu-slot">
-        <button class="btn icon-only-btn" id="menuToggleBtn" onclick="toggleMenu()" aria-label="القائمة" title="القائمة">☰</button>
-      </div>
-      <div class="center-slot">
-        <span class="dot" id="statusDot"></span>
-        <button class="pnl-chevron-btn" id="pnlToggleBtn" onclick="togglePnlSummary()" aria-label="تبديل إطار P&L" title="تبديل إطار P&L">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-            <polyline points="6 9 12 15 18 9"></polyline>
-          </svg>
+    <div class="hdr-top">
+      <div><button class="btn btn-i" id="menuBtn" onclick="toggleMenu()">☰</button></div>
+      <div class="hdr-c">
+        <span class="dot" id="dot"></span>
+        <button class="chev" id="chevBtn" onclick="toggleSummary()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="6 9 12 15 18 9"/></svg>
         </button>
       </div>
-      <div class="timer-slot">
-        <div class="session-timer sess-closed" id="nextSessionTimer" onclick="openSessionMapModal()" title="انقر لعرض الخريطة الزمنية الأسبوعية للجلسات">
-          <span id="curSessIcon"></span>
-          <span class="cur-lbl" id="curSessLabel">Mkt Closed</span>
-          <span class="arrow-sep">→</span>
-          <span class="next-lbl" id="nextSessLabel">Pre-Mkt</span>
-          <span class="cd-val" id="nextSessCountdown">--:--:--</span>
+      <div class="hdr-r">
+        <div class="sess-pill s-C" id="sessPill" onclick="openSessMap()">
+          <span id="sIcon"></span><span id="sCur">Mkt Closed</span><span class="arr">→</span><span class="nxt" id="sNxt">Pre-Mkt</span><span class="cd" id="sCd">--:--:--</span>
         </div>
       </div>
     </div>
-    <div class="actions" id="menuDrawer">
-      <button class="btn btn-accent" onclick="openPanel('asset')">+ إضافة</button>
+    <div class="actions" id="drawer">
+      <button class="btn btn-acc" onclick="openPanel('asset')">+ إضافة</button>
       <button class="btn" onclick="openPanel('portfolio')">💼 محفظة</button>
       <button class="btn" onclick="openPanel('alert')">🔔 تنبيه</button>
       <button class="btn" onclick="openPanel('agenda')">📅 أجندة الأسبوع</button>
       <button class="btn" onclick="openPanel('backup')">💾 نسخ احتياطي</button>
-      <button class="btn" onclick="openTvModal('BINANCE:BTCUSDT', 'CRYPTO')">📈 شارت TV</button>
+      <button class="btn" onclick="openTv('BINANCE:BTCUSDT','CRYPTO')">📈 شارت TV</button>
       <button class="btn" id="editBtn" onclick="toggleEdit()">تعديل / ترتيب</button>
       <button class="btn" id="themeBtn" onclick="toggleTheme()">🌙 Dark</button>
     </div>
   </header>
 
-  <div class="toast" id="alertToast">
-    <span class="toast-msg" id="toastText"></span>
-    <button class="btn btn-sm" onclick="dismissToast()">إغلاق</button>
-  </div>
+  <div class="toast" id="toast"><span id="toastTxt"></span><button class="btn btn-sm" onclick="toastEl.classList.remove('show')">إغلاق</button></div>
+  <div class="banner" id="calBanner"></div>
+  <div class="sum-bar" id="sumBar"><span style="color:var(--muted);">Total Unrealized P&L:</span><span class="flat" id="totPnl">$0.00 (0.00%)</span></div>
 
-  <div class="cal-banner" id="marketCalendarBanner"></div>
-
-  <div class="summary-bar" id="portfolioSummary">
-    <span style="color:var(--muted);">Total Unrealized P&L:</span>
-    <span class="pnl-flat" id="totalPnlText">$0.00 (0.00%)</span>
-  </div>
-
-  <div class="panel" id="mainPanel">
+  <div class="panel" id="panel">
     <div class="tabs">
-      <button class="tab-btn active" id="tabAsset" onclick="switchTab('asset')">إضافة أصل</button>
-      <button class="tab-btn" id="tabPortfolio" onclick="switchTab('portfolio')">المحفظة P&L</button>
-      <button class="tab-btn" id="tabAlert" onclick="switchTab('alert')">التنبيهات</button>
-      <button class="tab-btn" id="tabAgenda" onclick="switchTab('agenda')">أجندة الأسبوع</button>
-      <button class="tab-btn" id="tabBackup" onclick="switchTab('backup')">نسخ احتياطي</button>
+      <button class="tab on" data-t="asset" onclick="switchTab('asset')">إضافة أصل</button>
+      <button class="tab" data-t="portfolio" onclick="switchTab('portfolio')">المحفظة P&L</button>
+      <button class="tab" data-t="alert" onclick="switchTab('alert')">التنبيهات</button>
+      <button class="tab" data-t="agenda" onclick="switchTab('agenda')">أجندة الأسبوع</button>
+      <button class="tab" data-t="backup" onclick="switchTab('backup')">نسخ احتياطي</button>
     </div>
 
-    <div id="viewAsset">
-      <div style="font-size:12px; color:var(--muted);">اختر النوع وأدخل الرمز (الأسهم: NVDA — سبوت: BTCUSDT — فيوتشر: BTCUSDC — مؤشرات: SPX, NDX):</div>
-      <div class="row-input">
-        <select id="newTypeInput">
-          <option value="STOCK">سهم (STOCK)</option>
-          <option value="INDEX">مؤشر (INDEX)</option>
-          <option value="CRYPTO">كريبتو سبوت (SPOT)</option>
-          <option value="PERP">فيوتشر دائم (PERP)</option>
-        </select>
-        <input type="text" id="newSymInput" placeholder="SYMBOL" onkeydown="if(event.key==='Enter') addAsset()" />
-        <button class="btn btn-accent" onclick="addAsset()">إضافة</button>
+    <div id="v-asset">
+      <div style="font-size:12px;color:var(--muted);">الأسهم: NVDA — المؤشرات: SPX, NDX — سبوت: BTCUSDT — فيوتشر: BTCUSDC:</div>
+      <div class="row-in">
+        <select id="newType"><option value="STOCK">سهم (STOCK)</option><option value="INDEX">مؤشر (INDEX)</option><option value="CRYPTO">سبوت (SPOT)</option><option value="PERP">فيوتشر (PERP)</option></select>
+        <input id="newSym" placeholder="SYMBOL" onkeydown="if(event.key==='Enter')addAsset()" />
+        <button class="btn btn-acc" onclick="addAsset()">إضافة</button>
       </div>
-      <div class="quick-chips">
-        <span style="font-size:11px; color:var(--muted);">إضافة سريعة للمؤشرات:</span>
-        <button class="chip-btn" onclick="quickAddIndex('SPX')">+ SPX (S&P 500)</button>
-        <button class="chip-btn" onclick="quickAddIndex('NDX')">+ NDX (Nasdaq 100)</button>
-        <button class="chip-btn" onclick="quickAddIndex('IXIC')">+ IXIC (Nasdaq Comp)</button>
-        <button class="chip-btn" onclick="quickAddIndex('DJI')">+ DJI (Dow Jones)</button>
+      <div class="chips">
+        <span style="font-size:11px;color:var(--muted);">مؤشرات سريعة:</span>
+        <button class="chip" onclick="addAsset('SPX','INDEX',true)">+ SPX</button>
+        <button class="chip" onclick="addAsset('NDX','INDEX',true)">+ NDX</button>
+        <button class="chip" onclick="addAsset('IXIC','INDEX',true)">+ IXIC</button>
+        <button class="chip" onclick="addAsset('DJI','INDEX',true)">+ DJI</button>
       </div>
     </div>
 
-    <div id="viewPortfolio" style="display:none;">
-      <div style="font-size:12px; color:var(--muted);">أدخل بيانات الصفقة كما هي في بايننس: الاتجاه، سعر الدخول، Margin ($) والرافعة (x) — أو الكمية Qty مباشرة:</div>
-      <div class="row-input">
-        <select id="posAssetSelect"></select>
-        <select id="posSideInput">
-          <option value="LONG">LONG (شراء)</option>
-          <option value="SHORT">SHORT (بيع)</option>
-        </select>
-        <input type="number" step="any" id="posEntryInput" placeholder="Entry Price ($)" />
+    <div id="v-portfolio" style="display:none;">
+      <div style="font-size:12px;color:var(--muted);">أدخل الاتجاه، سعر الدخول، Margin والرافعة — أو Qty مباشرة:</div>
+      <div class="row-in">
+        <select id="posAsset"></select>
+        <select id="posSide"><option value="LONG">LONG</option><option value="SHORT">SHORT</option></select>
+        <input type="number" step="any" id="posEntry" placeholder="Entry Price" />
       </div>
-      <div class="row-input">
-        <input type="number" step="any" id="posMarginInput" placeholder="Margin ($) e.g. 1.98" />
-        <input type="number" step="any" id="posLevInput" placeholder="Leverage (x) e.g. 60" />
-        <input type="number" step="any" id="posQtyInput" placeholder="Qty (optional if Margin+Lev)" />
-        <button class="btn btn-accent" onclick="savePosition()">حفظ المركز</button>
+      <div class="row-in">
+        <input type="number" step="any" id="posMargin" placeholder="Margin ($)" />
+        <input type="number" step="any" id="posLev" placeholder="Leverage (x)" />
+        <input type="number" step="any" id="posQty" placeholder="Qty (optional)" />
+        <button class="btn btn-acc" onclick="savePos()">حفظ المركز</button>
       </div>
-
-      <div class="sub-section">
-        <div class="sub-title">
-          <span>المراكز المفتوحة المسجلة</span>
-          <span id="positionsCount">0</span>
-        </div>
-        <div class="sub-list" id="positionList"></div>
-      </div>
+      <div class="sub-sec"><div class="sub-hd"><span>المراكز المفتوحة</span><span id="posCnt">0</span></div><div class="sub-list" id="posList"></div></div>
     </div>
 
-    <div id="viewAlert" style="display:none;">
-      <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap;">
-        <span style="font-size:12px; color:var(--muted);">حدد السعر المستهدف للتنبيه بالصوت والإشعار:</span>
-        <button class="btn btn-sm" id="soundToggleBtn" onclick="toggleSound()">🔊 الصوت: مفعل</button>
+    <div id="v-alert" style="display:none;">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
+        <span style="font-size:12px;color:var(--muted);">تنبيه صوتي وإشعار عند السعر المستهدف:</span>
+        <button class="btn btn-sm" id="sndBtn" onclick="toggleSound()"></button>
       </div>
-      <div class="row-input">
-        <select id="alertAssetSelect"></select>
-        <select id="alertDirInput">
-          <option value="gte">السعر ≥ (أعلى أو يساوي)</option>
-          <option value="lte">السعر ≤ (أقل أو يساوي)</option>
-        </select>
-        <input type="number" step="any" id="alertPriceInput" placeholder="Target Price ($)" />
-        <button class="btn btn-accent" onclick="addAlert()">حفظ التنبيه</button>
+      <div class="row-in">
+        <select id="alAsset"></select>
+        <select id="alDir"><option value="gte">≥ أعلى/يساوي</option><option value="lte">≤ أقل/يساوي</option></select>
+        <input type="number" step="any" id="alPrice" placeholder="Target Price" />
+        <button class="btn btn-acc" onclick="addAlert()">حفظ</button>
       </div>
-
-      <div class="sub-section">
-        <div class="sub-title">
-          <span>التنبيهات المسجلة</span>
-          <span id="alertsCount">0</span>
-        </div>
-        <div class="sub-list" id="alertList"></div>
-      </div>
+      <div class="sub-sec"><div class="sub-hd"><span>التنبيهات</span><span id="alCnt">0</span></div><div class="sub-list" id="alList"></div></div>
     </div>
 
-    <div id="viewAgenda" style="display:none;">
-      <div class="tv-cal-toolbar">
-        <span style="font-size:12px; color:var(--muted);">تقويم TradingView الاقتصادي (الأحداث المؤثرة):</span>
-        <select id="calImportanceFilter" onchange="renderTvEconomicCalendar()" style="padding:5px 8px; font-size:12px;">
-          <option value="1">مهم جداً فقط (High)</option>
-          <option value="0,1">مهم ومتوسط (Medium + High)</option>
-          <option value="-1,0,1">الكل (All)</option>
+    <div id="v-agenda" style="display:none;">
+      <div class="tv-cal-bar">
+        <span style="font-size:12px;color:var(--muted);">تقويم TradingView الاقتصادي:</span>
+        <select id="calImp" onchange="renderTvCal()" style="padding:5px 8px;font-size:12px;">
+          <option value="1">High</option><option value="0,1">Medium + High</option><option value="-1,0,1">All</option>
         </select>
       </div>
-      <div class="tv-cal-wrap" id="tvEconomicCalendarContainer"></div>
-
-      <div class="sub-section">
-        <div class="sub-title">
-          <span>تذكيرات شخصية إضافية (اختياري)</span>
-          <span id="agendaCount">0</span>
+      <div class="tv-cal" id="tvCalBox"></div>
+      <div class="sub-sec">
+        <div class="sub-hd"><span>تذكيرات شخصية</span><span id="agCnt">0</span></div>
+        <div class="row-in">
+          <input class="rtl" id="agTitle" placeholder="عنوان التذكير" onkeydown="if(event.key==='Enter')addAgenda()" />
+          <input type="date" id="agDate" /><input type="time" id="agTime" />
+          <button class="btn btn-acc" onclick="addAgenda()">+ حفظ</button>
         </div>
-        <div class="row-input">
-          <input type="text" class="rtl-input" id="agendaTitleInput" placeholder="تذكير خاص بك (اختياري)" onkeydown="if(event.key==='Enter') addAgendaEvent()" />
-          <input type="date" id="agendaDateInput" />
-          <input type="time" id="agendaTimeInput" />
-          <button class="btn btn-accent" onclick="addAgendaEvent()">+ حفظ</button>
-        </div>
-        <div class="sub-list" id="agendaList" style="margin-top:8px;"></div>
+        <div class="sub-list" id="agList" style="margin-top:8px;"></div>
       </div>
     </div>
 
-    <div id="viewBackup" style="display:none;">
-      <div style="font-size:12px; color:var(--muted);">صدّر بياناتك (قائمة المراقبة، المحفظة، التنبيهات، الإعدادات) إلى ملف JSON لحفظها أو نقلها لجهاز آخر:</div>
-      <div class="backup-box" id="backupStatsText"></div>
-      <div class="backup-actions">
-        <button class="btn btn-accent" onclick="exportBackupJson()">⬇️ تصدير نسخة احتياطية (JSON)</button>
-        <button class="btn" onclick="triggerImportJson()">⬆️ استيراد من ملف (JSON)</button>
-        <input type="file" id="importJsonInput" accept=".json,application/json" style="display:none;" onchange="handleImportJson(event)" />
+    <div id="v-backup" style="display:none;">
+      <div style="font-size:12px;color:var(--muted);">تصدير واستيراد جميع البيانات والإعدادات بصيغة JSON:</div>
+      <div class="box" id="bkStats"></div>
+      <div class="row-in">
+        <button class="btn btn-acc" onclick="exportJson()">⬇️ تصدير JSON</button>
+        <button class="btn" onclick="impFile.click()">⬆️ استيراد JSON</button>
+        <input type="file" id="impFile" accept=".json,application/json" style="display:none;" onchange="importJson(event)" />
       </div>
     </div>
   </div>
 
-  <div class="table-head">
-    <span>Name / Session / P&L</span>
-    <span>Last Price / Vol</span>
-    <span>Change(%)</span>
+  <div class="t-head"><span>Name / Session / P&L</span><span>Last Price / Vol</span><span>Change(%)</span></div>
+  <div class="list" id="list"></div>
+  <div class="foot" id="foot">جاري الاتصال...</div>
+
+  <div class="modal" id="insModal" onclick="if(event.target===this)closeIns()">
+    <div class="card-m">
+      <div class="m-top">
+        <div><div style="font-size:11px;color:var(--muted);">إضافة بالنسبة إلى:</div><div id="insTarget" style="font-weight:800;color:var(--acc);direction:ltr;"></div></div>
+        <button class="btn btn-sm" onclick="closeIns()">✕</button>
+      </div>
+      <div class="pos-2">
+        <button type="button" class="pos-b" id="insAbove" onclick="setInsPos('above')">▲ إضافة فوقها</button>
+        <button type="button" class="pos-b on" id="insBelow" onclick="setInsPos('below')">▼ إضافة تحتها</button>
+      </div>
+      <div class="row-in">
+        <select id="insType"><option value="CRYPTO">سبوت (SPOT)</option><option value="PERP">فيوتشر (PERP)</option><option value="STOCK">سهم (STOCK)</option><option value="INDEX">مؤشر (INDEX)</option></select>
+        <input id="insSym" placeholder="e.g. XRPUSDT" onkeydown="if(event.key==='Enter')confirmIns()" />
+        <button type="button" class="btn btn-acc" onclick="confirmIns()">إضافة</button>
+      </div>
+    </div>
   </div>
 
-  <div class="list" id="assetList"></div>
-  <div class="status-bar" id="statusText">جاري الاتصال ببث الأسعار...</div>
-
-  <!-- Long-Press Insert Modal -->
-  <div class="insert-modal" id="insertModal" onclick="if(event.target.id==='insertModal') closeInsertModal()">
-    <div class="insert-card">
-      <div class="insert-head">
+  <div class="modal sheet" id="smapModal" onclick="if(event.target===this)closeSessMap()">
+    <div class="sheet-m">
+      <div class="m-top">
         <div>
-          <div style="font-size:12px; color:var(--muted);">إدراج عنصر بالنسبة إلى:</div>
-          <div class="insert-target" id="insertTargetLabel">SPY</div>
+          <div class="smap-t" id="smTitle"></div>
+          <div id="smRange" style="font-size:12px;color:var(--muted);margin-top:3px;"></div>
+          <div id="smNext" style="font-size:12px;margin-top:4px;"></div>
         </div>
-        <button class="btn btn-sm" onclick="closeInsertModal()">✕</button>
+        <button class="btn btn-sm" onclick="closeSessMap()">✕</button>
       </div>
-
-      <div class="pos-choice-row">
-        <button type="button" class="pos-choice-btn" id="insertAboveBtn" onclick="setInsertPosition('above')">▲ إضافة فوقها</button>
-        <button type="button" class="pos-choice-btn active" id="insertBelowBtn" onclick="setInsertPosition('below')">▼ إضافة تحتها</button>
+      <div id="smChart"></div>
+      <div class="leg">
+        <div><div><span class="leg-dot" style="background:#f59e0b;"></span><b>Pre-Mkt</b></div><div class="leg-s">Medium Liquidity</div></div>
+        <div><div><span class="leg-dot" style="background:#10b981;"></span><b>Mkt Open</b></div><div class="leg-s">High Liquidity</div></div>
+        <div><div><span class="leg-dot" style="background:#a855f7;"></span><b>Post-Mkt</b></div><div class="leg-s">Medium Liquidity</div></div>
+        <div><div><span class="leg-dot" style="background:#3b82f6;"></span><b>Overnight</b></div><div class="leg-s">Low Liquidity</div></div>
+        <div><div><span class="leg-dot" style="background:#9ca3af;"></span><b>Mkt Closed</b></div><div class="leg-s">-</div></div>
       </div>
-
-      <div class="row-input">
-        <select id="insertTypeInput">
-          <option value="CRYPTO">كريبتو سبوت (SPOT)</option>
-          <option value="PERP">فيوتشر دائم (PERP)</option>
-          <option value="STOCK">سهم (STOCK)</option>
-          <option value="INDEX">مؤشر (INDEX)</option>
-        </select>
-        <input type="text" id="insertSymInput" placeholder="e.g. XRPUSDT" onkeydown="if(event.key==='Enter') confirmInsertAsset()" />
-        <button type="button" class="btn btn-accent" onclick="confirmInsertAsset()">إضافة</button>
-      </div>
+      <div class="note" id="smNote"></div>
     </div>
   </div>
 
-  <!-- Session Schedule Map Modal -->
-  <div class="smap-modal" id="sessionMapModal" onclick="if(event.target.id==='sessionMapModal') closeSessionMapModal()">
-    <div class="smap-sheet">
-      <div class="smap-top">
-        <div>
-          <div class="smap-head-title" id="smapTitle"></div>
-          <div class="smap-sub-range" id="smapLocalRange"></div>
-          <div class="smap-next-line" id="smapNextLine"></div>
+  <div class="modal full" id="tvModal">
+    <div class="tv-sh">
+      <div class="tv-bar">
+        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+          <input id="tvSymIn" style="width:125px;padding:5px 8px;font-size:12px;" onkeydown="if(event.key==='Enter')applyTvSym()" />
+          <button class="btn btn-sm btn-acc" onclick="applyTvSym()">تبديل</button>
+          <button class="btn btn-sm" id="tbBtn" onclick="toggleTb()"></button>
         </div>
-        <button class="btn btn-sm" onclick="closeSessionMapModal()">✕</button>
+        <button class="btn btn-sm" onclick="closeTv()">✕ إغلاق</button>
       </div>
-
-      <div class="smap-axis-wrap" id="smapChartContainer"></div>
-
-      <div class="smap-legend">
-        <div class="smap-leg-item">
-          <div class="smap-leg-head"><span class="smap-dot" style="background:#f59e0b;"></span><span>Pre-Mkt</span></div>
-          <span class="smap-leg-liq">Medium Liquidity</span>
-        </div>
-        <div class="smap-leg-item">
-          <div class="smap-leg-head"><span class="smap-dot" style="background:#10b981;"></span><span>Mkt Open</span></div>
-          <span class="smap-leg-liq">High Liquidity</span>
-        </div>
-        <div class="smap-leg-item">
-          <div class="smap-leg-head"><span class="smap-dot" style="background:#a855f7;"></span><span>Post-Mkt</span></div>
-          <span class="smap-leg-liq">Medium Liquidity</span>
-        </div>
-        <div class="smap-leg-item">
-          <div class="smap-leg-head"><span class="smap-dot" style="background:#3b82f6;"></span><span>Overnight</span></div>
-          <span class="smap-leg-liq">Low Liquidity</span>
-        </div>
-        <div class="smap-leg-item">
-          <div class="smap-leg-head"><span class="smap-dot" style="background:#9ca3af;"></span><span>Mkt Closed</span></div>
-          <span class="smap-leg-liq">-</span>
-        </div>
-      </div>
-
-      <div class="smap-note" id="smapCalendarNote"></div>
-    </div>
-  </div>
-
-  <div class="tv-modal" id="tvModal">
-    <div class="tv-shell">
-      <div class="tv-topbar">
-        <div class="tv-sym-box">
-          <input type="text" class="tv-sym-input" id="tvSymbolInput" placeholder="BINANCE:BTCUSDT" onkeydown="if(event.key==='Enter') applyCustomTvSymbol()" />
-          <button class="btn btn-sm btn-accent" onclick="applyCustomTvSymbol()">تبديل</button>
-          <button class="btn btn-sm" id="sideToolbarBtn" onclick="toggleSideToolbar()">🛠 الأدوات: ظاهر</button>
-        </div>
-        <button class="btn btn-sm" onclick="closeTvModal()">✕ إغلاق الشارت</button>
-      </div>
-      <div class="tv-tf-bar" id="tvTfBar"></div>
-      <div id="tvFullContainer"></div>
+      <div class="tv-tfs" id="tvTfs"></div>
+      <div id="tvBox"></div>
     </div>
   </div>
 
   <script src="https://s3.tradingview.com/tv.js"></script>
   <script>
-    const DEFAULT_ASSETS = [
-      { sym: "SPX", type: "INDEX" },
-      { sym: "NDX", type: "INDEX" },
-      { sym: "QBTZ", type: "STOCK" },
-      { sym: "RGTZ", type: "STOCK" },
-      { sym: "SMCI", type: "STOCK" },
-      { sym: "RGTI", type: "STOCK" },
-      { sym: "QBTS", type: "STOCK" },
-      { sym: "RDW", type: "STOCK" },
-      { sym: "CLSK", type: "STOCK" },
-      { sym: "BTCUSDT", type: "CRYPTO" }
-    ];
-
-    const INDEX_META = {
-      "SPX":  { yahoo: "^GSPC", tv: "SP:SPX",      name: "S&P 500 Index" },
-      "GSPC": { yahoo: "^GSPC", tv: "SP:SPX",      name: "S&P 500 Index" },
-      "NDX":  { yahoo: "^NDX",  tv: "NASDAQ:NDX",  name: "Nasdaq 100 Index" },
-      "IXIC": { yahoo: "^IXIC", tv: "NASDAQ:IXIC", name: "Nasdaq Composite" },
-      "DJI":  { yahoo: "^DJI",  tv: "DJ:DJI",      name: "Dow Jones Industrial" },
-      "RUT":  { yahoo: "^RUT",  tv: "TVC:RUT",     name: "Russell 2000 Index" },
-      "VIX":  { yahoo: "^VIX",  tv: "TVC:VIX",     name: "CBOE Volatility Index" }
+    const DEF_ASSETS = [{sym:"SPX",type:"INDEX"},{sym:"NDX",type:"INDEX"},{sym:"QBTZ",type:"STOCK"},{sym:"RGTZ",type:"STOCK"},{sym:"SMCI",type:"STOCK"},{sym:"RGTI",type:"STOCK"},{sym:"QBTS",type:"STOCK"},{sym:"RDW",type:"STOCK"},{sym:"CLSK",type:"STOCK"},{sym:"BTCUSDT",type:"CRYPTO"}];
+    const IDX_META = {
+      SPX:{y:"^GSPC",tv:"SP:SPX",n:"S&P 500 Index"}, GSPC:{y:"^GSPC",tv:"SP:SPX",n:"S&P 500 Index"},
+      NDX:{y:"^NDX",tv:"NASDAQ:NDX",n:"Nasdaq 100 Index"}, IXIC:{y:"^IXIC",tv:"NASDAQ:IXIC",n:"Nasdaq Composite"},
+      DJI:{y:"^DJI",tv:"DJ:DJI",n:"Dow Jones Industrial"}, RUT:{y:"^RUT",tv:"TVC:RUT",n:"Russell 2000"}, VIX:{y:"^VIX",tv:"TVC:VIX",n:"CBOE Volatility"}
+    };
+    const TFS = ["1","5","15","30","60","240","1D","1W"];
+    const EVENTS = {
+      "2026-01-01":{t:"CLOSED",n:"New Year's Day"},"2026-01-19":{t:"CLOSED",n:"MLK, Jr. Day"},"2026-02-16":{t:"CLOSED",n:"Presidents' Day"},
+      "2026-04-03":{t:"CLOSED",n:"Good Friday"},"2026-05-25":{t:"CLOSED",n:"Memorial Day"},"2026-06-19":{t:"CLOSED",n:"Juneteenth"},
+      "2026-07-03":{t:"CLOSED",n:"Independence Day"},"2026-09-07":{t:"CLOSED",n:"Labor Day"},"2026-11-26":{t:"CLOSED",n:"Thanksgiving"},
+      "2026-11-27":{t:"EARLY",c:46800,p:61200,n:"Early Close"},"2026-12-24":{t:"EARLY",c:46800,p:61200,n:"Christmas Eve Early Close"},"2026-12-25":{t:"CLOSED",n:"Christmas Day"},
+      "2027-01-01":{t:"CLOSED",n:"New Year's Day"},"2027-01-18":{t:"CLOSED",n:"MLK, Jr. Day"},"2027-02-15":{t:"CLOSED",n:"Presidents' Day"},
+      "2027-03-26":{t:"CLOSED",n:"Good Friday"},"2027-05-31":{t:"CLOSED",n:"Memorial Day"},"2027-06-18":{t:"CLOSED",n:"Juneteenth"},
+      "2027-07-05":{t:"CLOSED",n:"Independence Day"},"2027-09-06":{t:"CLOSED",n:"Labor Day"},"2027-11-25":{t:"CLOSED",n:"Thanksgiving"},
+      "2027-11-26":{t:"EARLY",c:46800,p:61200,n:"Early Close"},"2027-12-24":{t:"CLOSED",n:"Christmas Day"}
+    };
+    const S_META = {
+      P:{c:"s-P",l:"Pre-Mkt",ic:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 3v3M5.6 7.6l2.1 2.1M18.4 7.6l-2.1 2.1M3 18h18M7 18a5 5 0 0 1 10 0"/></svg>`},
+      R:{c:"s-R",l:"Mkt Open",ic:`<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="6.5"/></svg>`},
+      A:{c:"s-A",l:"Post-Mkt",ic:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 18h18M7 18a5 5 0 0 1 10 0M12 6v3M7.5 10.5l1.5 1.5M16.5 10.5l-1.5 1.5"/></svg>`},
+      O:{c:"s-O",l:"Overnight",ic:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>`},
+      C:{c:"s-C",l:"Mkt Closed",ic:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>`}
     };
 
-    const DEFAULT_TF_LIST = ["1", "5", "15", "30", "60", "240", "1D", "1W"];
+    const ld = (k, d) => JSON.parse(localStorage.getItem(k) ?? "null") ?? d;
+    const sv = (k, v) => localStorage.setItem(k, JSON.stringify(v));
 
-    const US_MARKET_EVENTS = {
-      "2026-01-01": { type: "CLOSED", name: "New Year's Day" },
-      "2026-01-19": { type: "CLOSED", name: "MLK, Jr. Day" },
-      "2026-02-16": { type: "CLOSED", name: "Presidents' Day" },
-      "2026-04-03": { type: "CLOSED", name: "Good Friday" },
-      "2026-05-25": { type: "CLOSED", name: "Memorial Day" },
-      "2026-06-19": { type: "CLOSED", name: "Juneteenth" },
-      "2026-07-03": { type: "CLOSED", name: "Independence Day (Observed)" },
-      "2026-09-07": { type: "CLOSED", name: "Labor Day" },
-      "2026-11-26": { type: "CLOSED", name: "Thanksgiving Day" },
-      "2026-11-27": { type: "EARLY_CLOSE", earlyCloseSec: 13 * 3600, postCloseSec: 17 * 3600, name: "Early Close" },
-      "2026-12-24": { type: "EARLY_CLOSE", earlyCloseSec: 13 * 3600, postCloseSec: 17 * 3600, name: "Christmas Eve Early Close" },
-      "2026-12-25": { type: "CLOSED", name: "Christmas Day" },
+    let assets = ld("watch_assets_v1", DEF_ASSETS), alerts = ld("watch_alerts_v1", []), positions = ld("watch_positions_v1", {}),
+        agenda = ld("watch_agenda_v1", []), theme = ld("watch_theme_v1", "dark"), soundOn = ld("watch_sound_v1", true),
+        hideTb = ld("watch_hide_toolbar_v1", false), activeTf = String(ld("watch_active_tf_v1", "15")),
+        hideSum = ld("watch_pnl_summary_hidden_v1", false), mkt = ld("watch_market_cache_v1", {});
 
-      "2027-01-01": { type: "CLOSED", name: "New Year's Day" },
-      "2027-01-18": { type: "CLOSED", name: "MLK, Jr. Day" },
-      "2027-02-15": { type: "CLOSED", name: "Presidents' Day" },
-      "2027-03-26": { type: "CLOSED", name: "Good Friday" },
-      "2027-05-31": { type: "CLOSED", name: "Memorial Day" },
-      "2027-06-18": { type: "CLOSED", name: "Juneteenth (Observed)" },
-      "2027-07-05": { type: "CLOSED", name: "Independence Day (Observed)" },
-      "2027-09-06": { type: "CLOSED", name: "Labor Day" },
-      "2027-11-25": { type: "CLOSED", name: "Thanksgiving Day" },
-      "2027-11-26": { type: "EARLY_CLOSE", earlyCloseSec: 13 * 3600, postCloseSec: 17 * 3600, name: "Early Close" },
-      "2027-12-24": { type: "CLOSED", name: "Christmas Day (Observed)" }
-    };
+    let wsEq, wsCr, wsPr, tEq, tCr, tPr, idxTimer, idxOk = false, audioCtx, curTvSym = "BINANCE:BTCUSDT",
+        tvOpen = false, smOpen = false, menuOpen = false, cacheT, insState = { idx: -1, sym: "", pos: "below" },
+        lp = { t: null, x: 0, y: 0, fired: false, el: null }, drag = { active: false, s: -1, e: -1, sy: 0 };
 
-    let assets = JSON.parse(localStorage.getItem("watch_assets_v1")) || DEFAULT_ASSETS;
-    let alerts = JSON.parse(localStorage.getItem("watch_alerts_v1")) || [];
-    let positions = JSON.parse(localStorage.getItem("watch_positions_v1")) || {};
-    let agendaEvents = JSON.parse(localStorage.getItem("watch_agenda_v1")) || [];
-    let savedTheme = localStorage.getItem("watch_theme_v1") || "dark";
-    let soundEnabled = JSON.parse(localStorage.getItem("watch_sound_v1") ?? "true");
-    let hideSideToolbar = JSON.parse(localStorage.getItem("watch_hide_toolbar_v1") ?? "false");
-    let customTfList = JSON.parse(localStorage.getItem("watch_tf_list_v1")) || DEFAULT_TF_LIST;
-    let activeTvInterval = localStorage.getItem("watch_active_tf_v1") || "15";
-    let pnlSummaryHidden = JSON.parse(localStorage.getItem("watch_pnl_summary_hidden_v1") ?? "false");
-
-    let marketData = JSON.parse(localStorage.getItem("watch_market_cache_v1") || "{}");
-    let cacheSaveTimer = null;
-    function scheduleSaveMarketCache() {
-      if (cacheSaveTimer) return;
-      cacheSaveTimer = setTimeout(() => {
-        cacheSaveTimer = null;
-        try {
-          localStorage.setItem("watch_market_cache_v1", JSON.stringify(marketData));
-        } catch (e) {}
-      }, 1500);
-    }
-
-    let eqSocket = null;
-    let cryptoSocket = null;
-    let perpSocket = null;
-    let eqTimer = null;
-    let cryptoTimer = null;
-    let perpTimer = null;
-    let indexPollTimer = null;
-    let indexLiveOk = false;
-    let audioCtx = null;
-
-    let currentTvSymbol = "BINANCE:BTCUSDT";
-    let tvModalOpen = false;
-    let sessionMapOpen = false;
-    let menuOpen = false;
-
-    let insertState = {
-      anchorIndex: -1,
-      anchorSym: "",
-      position: "below"
-    };
-
-    let longPressState = {
-      timer: null,
-      startX: 0,
-      startY: 0,
-      triggered: false,
-      rowEl: null,
-      index: -1
-    };
-
-    let dragState = {
-      active: false,
-      index: -1,
-      rowEl: null
-    };
-
-    const listEl = document.getElementById("assetList");
-    const dotEl = document.getElementById("statusDot");
-    const statusText = document.getElementById("statusText");
-    const mainPanel = document.getElementById("mainPanel");
-    const menuDrawer = document.getElementById("menuDrawer");
-    const menuToggleBtn = document.getElementById("menuToggleBtn");
-    const themeBtn = document.getElementById("themeBtn");
-    const soundBtn = document.getElementById("soundToggleBtn");
-    const editBtn = document.getElementById("editBtn");
-    const summaryBar = document.getElementById("portfolioSummary");
-    const pnlToggleBtn = document.getElementById("pnlToggleBtn");
-    const calBannerEl = document.getElementById("marketCalendarBanner");
-
-    function applyPnlSummaryState() {
-      if (!summaryBar || !pnlToggleBtn) return;
-      summaryBar.classList.toggle("hidden-frame", pnlSummaryHidden);
-      pnlToggleBtn.classList.toggle("flipped", pnlSummaryHidden);
-    }
-
-    function togglePnlSummary() {
-      pnlSummaryHidden = !pnlSummaryHidden;
-      localStorage.setItem("watch_pnl_summary_hidden_v1", JSON.stringify(pnlSummaryHidden));
-      applyPnlSummaryState();
-    }
-
-    function toggleMenu() {
-      unlockAudio();
-      menuOpen = !menuOpen;
-      menuDrawer.classList.toggle("show", menuOpen);
-      menuToggleBtn.classList.toggle("active-mode", menuOpen);
-    }
-
-    function getTypeLabel(type) {
-      if (type === "STOCK") return "سهم";
-      if (type === "INDEX") return "مؤشر";
-      if (type === "PERP") return "فيوتشر";
-      return "سبوت";
-    }
-
-    function normalizeIndexSym(rawSym) {
-      let s = (rawSym || "").trim().toUpperCase().replace(/^\^/, "");
-      if (s === "GSPC" || s === "SP500" || s === "S&P500") return "SPX";
-      if (s === "NASDAQ" || s === "NAS100" || s === "USTEC") return "NDX";
-      return s;
-    }
-
-    function getYahooIndexTicker(sym) {
-      const clean = normalizeIndexSym(sym);
-      if (INDEX_META[clean]) return INDEX_META[clean].yahoo;
-      return `^${clean}`;
-    }
-
-    function getIndexSubtitle(sym) {
-      const clean = normalizeIndexSym(sym);
-      return INDEX_META[clean]?.name || "Market Index";
-    }
+    const listEl = document.getElementById("list"), toastEl = document.getElementById("toast");
+    const p2 = n => String(n).padStart(2, "0");
+    const typeAr = t => ({ STOCK: "سهم", INDEX: "مؤشر", PERP: "فيوتشر", CRYPTO: "سبوت" }[t] || "سبوت");
+    const normIdx = s => { s = (s||"").trim().toUpperCase().replace(/^\^/,""); return ["GSPC","SP500","S&P500"].includes(s)?"SPX":["NASDAQ","NAS100","USTEC"].includes(s)?"NDX":s; };
+    const fmtN = n => { n = parseFloat(n); return isNaN(n)?"---":Math.abs(n)>=1000?n.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2}):Math.abs(n)<10?n.toFixed(3):n.toFixed(2); };
+    const fmtV = v => { v = parseFloat(v); return isNaN(v)||v<=0?"":v>=1e9?(v/1e9).toFixed(2)+"B":v>=1e6?(v/1e6).toFixed(2)+"M":v>=1e3?(v/1e3).toFixed(1)+"K":v.toFixed(0); };
+    const fmtP = (t, p) => !p ? "---" : (t === "INDEX" ? fmtN(p) : "$" + fmtN(p));
+    const showToast = msg => { document.getElementById("toastTxt").textContent = msg; toastEl.classList.add("show"); };
+    const saveCache = () => { if (!cacheT) cacheT = setTimeout(() => { cacheT = null; try { sv("watch_market_cache_v1", mkt); } catch(_){} }, 1500); };
 
     function unlockAudio() {
-      if (!audioCtx) {
-        const AudioContext = window.AudioContext || window.webkitAudioContext;
-        if (AudioContext) audioCtx = new AudioContext();
-      }
-      if (audioCtx && audioCtx.state === "suspended") {
-        audioCtx.resume();
-      }
-      if ("Notification" in window && Notification.permission === "default") {
-        Notification.requestPermission().catch(() => {});
-      }
+      if (!audioCtx && (window.AudioContext || window.webkitAudioContext)) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx?.state === "suspended") audioCtx.resume();
+      if ("Notification" in window && Notification.permission === "default") Notification.requestPermission().catch(()=>{});
     }
-
-    function playBeep() {
-      if (!soundEnabled) return;
+    function beep() {
+      if (!soundOn) return;
       try {
-        unlockAudio();
-        if (!audioCtx) return;
-        const osc = audioCtx.createOscillator();
-        const gain = audioCtx.createGain();
-        osc.type = "triangle";
-        osc.frequency.setValueAtTime(880, audioCtx.currentTime);
-        gain.gain.setValueAtTime(0.15, audioCtx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.45);
-        osc.connect(gain);
-        gain.connect(audioCtx.destination);
-        osc.start();
-        osc.stop(audioCtx.currentTime + 0.45);
-      } catch (e) {}
+        unlockAudio(); if (!audioCtx) return;
+        const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+        o.type = "triangle"; o.frequency.value = 880;
+        g.gain.setValueAtTime(.15, audioCtx.currentTime);
+        g.gain.exponentialRampToValueAtTime(.001, audioCtx.currentTime + .45);
+        o.connect(g); g.connect(audioCtx.destination); o.start(); o.stop(audioCtx.currentTime + .45);
+      } catch(_){}
     }
-
-    function toggleSound() {
-      soundEnabled = !soundEnabled;
-      localStorage.setItem("watch_sound_v1", JSON.stringify(soundEnabled));
-      updateSoundButton();
-      if (soundEnabled) playBeep();
+    function toggleSound() { soundOn = !soundOn; sv("watch_sound_v1", soundOn); syncBtns(); if (soundOn) beep(); }
+    function toggleMenu() { unlockAudio(); menuOpen = !menuOpen; drawer.classList.toggle("show", menuOpen); menuBtn.classList.toggle("on", menuOpen); }
+    function toggleSummary() { hideSum = !hideSum; sv("watch_pnl_summary_hidden_v1", hideSum); syncSummary(); }
+    function syncSummary() { sumBar.classList.toggle("hide", hideSum); chevBtn.classList.toggle("flip", hideSum); }
+    function syncBtns() {
+      sndBtn.textContent = soundOn ? "🔊 الصوت: مفعل" : "🔇 الصوت: مكتوم";
+      themeBtn.textContent = theme === "dark" ? "🌙 Dark" : "☀️ Light";
+      themeMeta.content = theme === "dark" ? "#161a1e" : "#f5f7fa";
+      if (tbBtn) { tbBtn.textContent = hideTb ? "🛠 الأدوات: مخفي" : "🛠 الأدوات: ظاهر"; tbBtn.classList.toggle("on", !hideTb); }
     }
+    function toggleTheme() { unlockAudio(); theme = theme === "dark" ? "light" : "dark"; document.documentElement.setAttribute("data-theme", theme); sv("watch_theme_v1", theme); syncBtns(); if (document.getElementById("v-agenda").style.display !== "none") renderTvCal(); if (tvOpen) mountTv(curTvSym); }
 
-    function updateSoundButton() {
-      if (soundBtn) soundBtn.textContent = soundEnabled ? "🔊 الصوت: مفعل" : "🔇 الصوت: مكتوم";
-    }
-
-    function updateToolbarButton() {
-      const btn = document.getElementById("sideToolbarBtn");
-      if (!btn) return;
-      btn.textContent = hideSideToolbar ? "🛠 الأدوات: مخفي" : "🛠 الأدوات: ظاهر";
-      btn.classList.toggle("active-mode", !hideSideToolbar);
-    }
-
-    function toggleSideToolbar() {
-      hideSideToolbar = !hideSideToolbar;
-      localStorage.setItem("watch_hide_toolbar_v1", JSON.stringify(hideSideToolbar));
-      updateToolbarButton();
-      if (tvModalOpen) {
-        mountTradingViewFull(currentTvSymbol);
-      }
-    }
-
-    function formatTfLabel(tf) {
-      if (tf === "1D") return "1D";
-      if (tf === "1W") return "1W";
-      if (tf === "1M") return "1M";
-      const n = parseInt(tf, 10);
-      if (!isNaN(n)) {
-        return n >= 60 && n % 60 === 0 ? `${n / 60}h` : `${n}m`;
-      }
-      return tf;
-    }
-
-    function renderTvTimeframes() {
-      const bar = document.getElementById("tvTfBar");
-      if (!bar) return;
-      bar.innerHTML = "";
-
-      customTfList.forEach(tf => {
-        const b = document.createElement("button");
-        b.className = `tf-chip ${String(activeTvInterval) === String(tf) ? "active" : ""}`;
-        b.textContent = formatTfLabel(tf);
-        b.onclick = () => selectTvInterval(tf);
-        bar.appendChild(b);
-      });
-    }
-
-    function selectTvInterval(tf) {
-      activeTvInterval = String(tf);
-      localStorage.setItem("watch_active_tf_v1", activeTvInterval);
-      renderTvTimeframes();
-      if (tvModalOpen) {
-        mountTradingViewFull(currentTvSymbol);
-      }
-    }
-
-    function mapToTvSymbol(sym, type) {
-      const clean = (sym || "").trim().toUpperCase();
-      if (!clean) return "BINANCE:BTCUSDT";
-      if (clean.includes(":")) return clean;
-      if (type === "INDEX") {
-        const norm = normalizeIndexSym(clean);
-        if (INDEX_META[norm]) return INDEX_META[norm].tv;
-        return `TVC:${norm}`;
-      }
-      if (type === "PERP") {
-        return clean.endsWith(".P") ? `BINANCE:${clean}` : `BINANCE:${clean}.P`;
-      }
-      if (type === "CRYPTO") {
-        return `BINANCE:${clean}`;
-      }
-      return clean;
-    }
-
-    function mountTradingViewFull(tvSym) {
-      const box = document.getElementById("tvFullContainer");
-      if (!box) return;
-      box.innerHTML = "";
-
-      if (typeof TradingView === "undefined" || !TradingView.widget) {
-        box.innerHTML = `<div style="padding:20px; text-align:center; color:var(--muted);">تعذر تحميل مكتبة TradingView (تحقق من الاتصال بالإنترنت)</div>`;
-        return;
-      }
-
-      const isDark = document.documentElement.getAttribute("data-theme") === "dark";
-      const widgetId = "tv_widget_" + Date.now();
-      const targetDiv = document.createElement("div");
-      targetDiv.id = widgetId;
-      targetDiv.style.width = "100%";
-      targetDiv.style.height = "100%";
-      box.appendChild(targetDiv);
-
-      new TradingView.widget({
-        container_id: widgetId,
-        autosize: true,
-        symbol: tvSym,
-        interval: activeTvInterval,
-        timezone: "Etc/UTC",
-        theme: isDark ? "dark" : "light",
-        style: "1",
-        locale: "en",
-        enable_publishing: false,
-        allow_symbol_change: true,
-        hide_side_toolbar: hideSideToolbar,
-        withdateranges: true,
-        details: false,
-        hotlist: false,
-        calendar: false,
-        studies: [],
-        show_popup_button: true,
-        popup_width: "1000",
-        popup_height: "650"
-      });
-    }
-
-    function openTvModal(sym, type = "STOCK") {
-      if (listEl.classList.contains("edit-mode")) return;
-      if (longPressState.triggered) {
-        longPressState.triggered = false;
-        return;
-      }
+    function openPanel(t) {
       unlockAudio();
-      currentTvSymbol = mapToTvSymbol(sym, type);
-      document.getElementById("tvSymbolInput").value = currentTvSymbol;
-      updateToolbarButton();
-      renderTvTimeframes();
-      document.getElementById("tvModal").classList.add("show");
-      tvModalOpen = true;
-      mountTradingViewFull(currentTvSymbol);
+      const cur = document.querySelector(".tab.on")?.dataset.t;
+      if (panel.classList.contains("show") && cur === t) return panel.classList.remove("show");
+      panel.classList.add("show"); switchTab(t);
+    }
+    function switchTab(t) {
+      document.querySelectorAll(".tab").forEach(b => b.classList.toggle("on", b.dataset.t === t));
+      ["asset","portfolio","alert","agenda","backup"].forEach(k => document.getElementById("v-" + k).style.display = k === t ? "block" : "none");
+      if (t === "asset") newSym.focus();
+      if (t === "portfolio") { fillSel("posAsset"); renderPos(); }
+      if (t === "alert") { fillSel("alAsset"); renderAlerts(); }
+      if (t === "agenda") { renderTvCal(); renderAgenda(); }
+      if (t === "backup") renderBackup();
+    }
+    function fillSel(id) {
+      const s = document.getElementById(id);
+      s.innerHTML = assets.map(a => `<option value="${a.type}:${a.sym}">${a.sym} (${typeAr(a.type)})</option>`).join("");
     }
 
-    function applyCustomTvSymbol() {
-      const raw = document.getElementById("tvSymbolInput").value.trim().toUpperCase();
-      if (!raw) return;
-      if (raw.includes(":")) {
-        currentTvSymbol = raw;
-      } else if (INDEX_META[normalizeIndexSym(raw)]) {
-        currentTvSymbol = INDEX_META[normalizeIndexSym(raw)].tv;
-      } else if (raw.endsWith("USDT") || raw.endsWith("USDC") || raw.endsWith("USDT.P") || raw.endsWith("USDC.P")) {
-        currentTvSymbol = `BINANCE:${raw}`;
-      } else {
-        currentTvSymbol = raw;
-      }
-      document.getElementById("tvSymbolInput").value = currentTvSymbol;
-      mountTradingViewFull(currentTvSymbol);
+    function reconnectAll(type) {
+      if (!type || type === "STOCK") connectEq();
+      if (!type || type === "CRYPTO") connectCr();
+      if (!type || type === "PERP") connectPr();
+      if (!type || type === "INDEX") startIdx();
     }
-
-    function closeTvModal() {
-      tvModalOpen = false;
-      document.getElementById("tvModal").classList.remove("show");
-      document.getElementById("tvFullContainer").innerHTML = "";
-    }
-
-    /* Long-Press Row Insert Logic */
-    function clearLongPressTimer() {
-      if (longPressState.timer) {
-        clearTimeout(longPressState.timer);
-        longPressState.timer = null;
-      }
-      if (longPressState.rowEl) {
-        longPressState.rowEl.classList.remove("long-pressing");
-        longPressState.rowEl = null;
-      }
-    }
-
-    function handleRowPointerDown(e, index) {
-      if (listEl.classList.contains("edit-mode")) return;
-      if (e.target.closest(".drag-handle, .edit-controls, .del-btn, button")) return;
-      if (e.pointerType === "mouse" && e.button !== 0) return;
-
-      clearLongPressTimer();
-      const rowEl = listEl.querySelector(`.item[data-index="${index}"]`);
-      longPressState.startX = e.clientX;
-      longPressState.startY = e.clientY;
-      longPressState.triggered = false;
-      longPressState.rowEl = rowEl;
-      longPressState.index = index;
-
-      if (rowEl) rowEl.classList.add("long-pressing");
-
-      longPressState.timer = setTimeout(() => {
-        longPressState.triggered = true;
-        if (longPressState.rowEl) {
-          longPressState.rowEl.classList.remove("long-pressing");
-        }
-        if (navigator.vibrate) {
-          try { navigator.vibrate(25); } catch (err) {}
-        }
-        openInsertModalForIndex(index, "below");
-      }, 450);
-    }
-
-    function handleRowPointerMove(e) {
-      if (!longPressState.timer) return;
-      const dx = Math.abs(e.clientX - longPressState.startX);
-      const dy = Math.abs(e.clientY - longPressState.startY);
-      if (dx > 10 || dy > 10) {
-        clearLongPressTimer();
-      }
-    }
-
-    function handleRowPointerUp() {
-      if (longPressState.timer) {
-        clearTimeout(longPressState.timer);
-      } else if (longPressState.rowEl) {
-        longPressState.rowEl.classList.remove("long-pressing");
-        longPressState.rowEl = null;
-      }
-    }
-
-    function openInsertModalForIndex(index, defaultPos = "below") {
-      const targetAsset = assets[index];
-      if (!targetAsset) return;
+    function addAsset(rawSym, rawType, prepend = false) {
       unlockAudio();
-      insertState = {
-        anchorIndex: index,
-        anchorSym: targetAsset.sym,
-        position: defaultPos
-      };
-      document.getElementById("insertTargetLabel").textContent = `${targetAsset.sym} (${getTypeLabel(targetAsset.type)})`;
-      setInsertPosition(defaultPos);
-
-      const symInput = document.getElementById("insertSymInput");
-      symInput.value = "";
-      document.getElementById("insertModal").classList.add("show");
-      setTimeout(() => symInput.focus(), 60);
-    }
-
-    function setInsertPosition(pos) {
-      insertState.position = pos === "above" ? "above" : "below";
-      document.getElementById("insertAboveBtn").classList.toggle("active", insertState.position === "above");
-      document.getElementById("insertBelowBtn").classList.toggle("active", insertState.position === "below");
-    }
-
-    function closeInsertModal() {
-      document.getElementById("insertModal").classList.remove("show");
-      setTimeout(() => { longPressState.triggered = false; }, 120);
-    }
-
-    function confirmInsertAsset() {
-      const type = document.getElementById("insertTypeInput").value;
-      let sym = document.getElementById("insertSymInput").value.trim().toUpperCase().replace(/\.P$/, "");
+      const type = rawType || newType.value;
+      let sym = (rawSym || newSym.value).trim().toUpperCase().replace(/\.P$/, "");
       if (!sym) return;
-
-      if (type === "INDEX") {
-        sym = normalizeIndexSym(sym);
-      }
-
-      if (assets.some(a => a.sym === sym && a.type === type)) {
-        showToast(`ℹ️ ${sym} موجود بالفعل في القائمة`);
-        closeInsertModal();
-        return;
-      }
-
-      const insertIdx = insertState.position === "above"
-        ? Math.max(0, insertState.anchorIndex)
-        : Math.min(assets.length, insertState.anchorIndex + 1);
-
-      assets.splice(insertIdx, 0, { sym, type });
-      saveAssets();
-      renderList();
-      populateSelect("posAssetSelect");
-      populateSelect("alertAssetSelect");
-
-      if (type === "STOCK") connectEquity();
-      if (type === "CRYPTO") connectCrypto();
-      if (type === "PERP") connectPerp();
-      if (type === "INDEX") startIndexPolling();
-
-      const posLabel = insertState.position === "above" ? "فوق" : "تحت";
-      closeInsertModal();
-      showToast(`✅ تمت إضافة ${sym} ${posLabel} ${insertState.anchorSym}`);
+      if (type === "INDEX") sym = normIdx(sym);
+      if (assets.some(a => a.sym === sym && a.type === type)) return showToast(`ℹ️ ${sym} موجود بالفعل`);
+      if (prepend) assets.unshift({ sym, type }); else assets.push({ sym, type });
+      if (!rawSym) newSym.value = "";
+      sv("watch_assets_v1", assets); renderList(); reconnectAll(type);
     }
-
-    function openSessionMapModal() {
-      unlockAudio();
-      sessionMapOpen = true;
-      renderSessionMapModal();
-      document.getElementById("sessionMapModal").classList.add("show");
-    }
-
-    function closeSessionMapModal() {
-      sessionMapOpen = false;
-      document.getElementById("sessionMapModal").classList.remove("show");
-    }
-
-    function applyTheme(theme) {
-      document.documentElement.setAttribute("data-theme", theme);
-      localStorage.setItem("watch_theme_v1", theme);
-      const isDark = theme === "dark";
-      themeBtn.textContent = isDark ? "🌙 Dark" : "☀️ Light";
-      document.getElementById("themeMeta").setAttribute("content", isDark ? "#161a1e" : "#f5f7fa");
-      if (document.getElementById("viewAgenda")?.style.display !== "none") {
-        renderTvEconomicCalendar();
-      }
-      if (tvModalOpen) {
-        mountTradingViewFull(currentTvSymbol);
-      }
-    }
-
-    function toggleTheme() {
-      unlockAudio();
-      const current = document.documentElement.getAttribute("data-theme");
-      applyTheme(current === "dark" ? "light" : "dark");
-    }
-
-    function getActiveTab() {
-      if (document.getElementById("viewPortfolio").style.display !== "none") return "portfolio";
-      if (document.getElementById("viewAlert").style.display !== "none") return "alert";
-      if (document.getElementById("viewAgenda").style.display !== "none") return "agenda";
-      if (document.getElementById("viewBackup").style.display !== "none") return "backup";
-      return "asset";
-    }
-
-    function openPanel(tabName) {
-      unlockAudio();
-      const isSameOpen = mainPanel.classList.contains("show") && getActiveTab() === tabName;
-      if (isSameOpen) {
-        mainPanel.classList.remove("show");
-        return;
-      }
-      mainPanel.classList.add("show");
-      switchTab(tabName);
-    }
-
-    function switchTab(tabName) {
-      document.getElementById("tabAsset").classList.toggle("active", tabName === "asset");
-      document.getElementById("tabPortfolio").classList.toggle("active", tabName === "portfolio");
-      document.getElementById("tabAlert").classList.toggle("active", tabName === "alert");
-      document.getElementById("tabAgenda").classList.toggle("active", tabName === "agenda");
-      document.getElementById("tabBackup").classList.toggle("active", tabName === "backup");
-
-      document.getElementById("viewAsset").style.display = tabName === "asset" ? "block" : "none";
-      document.getElementById("viewPortfolio").style.display = tabName === "portfolio" ? "block" : "none";
-      document.getElementById("viewAlert").style.display = tabName === "alert" ? "block" : "none";
-      document.getElementById("viewAgenda").style.display = tabName === "agenda" ? "block" : "none";
-      document.getElementById("viewBackup").style.display = tabName === "backup" ? "block" : "none";
-
-      if (tabName === "asset") {
-        document.getElementById("newSymInput").focus();
-      } else if (tabName === "portfolio") {
-        populateSelect("posAssetSelect");
-        renderPositions();
-      } else if (tabName === "alert") {
-        populateSelect("alertAssetSelect");
-        renderAlerts();
-      } else if (tabName === "agenda") {
-        renderTvEconomicCalendar();
-        renderAgenda();
-      } else if (tabName === "backup") {
-        updateBackupStats();
-      }
-    }
-
-    function renderTvEconomicCalendar() {
-      const container = document.getElementById("tvEconomicCalendarContainer");
-      if (!container) return;
-
-      const impVal = document.getElementById("calImportanceFilter")?.value || "1";
-      const isDark = document.documentElement.getAttribute("data-theme") === "dark";
-
-      container.innerHTML = "";
-
-      const widgetHolder = document.createElement("div");
-      widgetHolder.className = "tradingview-widget-container";
-      widgetHolder.style.width = "100%";
-      widgetHolder.style.height = "350px";
-
-      const innerDiv = document.createElement("div");
-      innerDiv.className = "tradingview-widget-container__widget";
-      widgetHolder.appendChild(innerDiv);
-
-      const scriptEl = document.createElement("script");
-      scriptEl.type = "text/javascript";
-      scriptEl.src = "https://s3.tradingview.com/external-embedding/embed-widget-events.js";
-      scriptEl.async = true;
-      scriptEl.text = JSON.stringify({
-        colorTheme: isDark ? "dark" : "light",
-        isTransparent: false,
-        width: "100%",
-        height: 350,
-        locale: "en",
-        importanceFilter: impVal,
-        currencyFilter: "USD"
-      });
-
-      widgetHolder.appendChild(scriptEl);
-      container.appendChild(widgetHolder);
-    }
-
-    function pad2(n) {
-      return String(n).padStart(2, "0");
-    }
-
-    function formatDateKey(y, m, d) {
-      return `${y}-${pad2(m)}-${pad2(d)}`;
-    }
-
-    function addDaysToDateKey(dateKey, deltaDays) {
-      const [y, m, d] = dateKey.split("-").map(Number);
-      const dt = new Date(Date.UTC(y, m - 1, d + deltaDays));
-      return formatDateKey(dt.getUTCFullYear(), dt.getUTCMonth() + 1, dt.getUTCDate());
-    }
-
-    function getDayOfWeekFromKey(dateKey) {
-      const [y, m, d] = dateKey.split("-").map(Number);
-      return new Date(Date.UTC(y, m - 1, d)).getUTCDay();
-    }
-
-    function getMarketEventForDate(dateKey) {
-      return US_MARKET_EVENTS[dateKey] || null;
-    }
-
-    function etDateTimeToUtcMs(dateKey, secOfDay) {
-      const [y, m, d] = dateKey.split("-").map(Number);
-      const hh = Math.floor(secOfDay / 3600);
-      const mm = Math.floor((secOfDay % 3600) / 60);
-      const ss = secOfDay % 60;
-
-      let utcGuess = Date.UTC(y, m - 1, d, hh, mm, ss);
-      for (let i = 0; i < 3; i++) {
-        const wall = getEtWallTime(new Date(utcGuess));
-        const wallSec = wall.hour * 3600 + wall.minute * 60 + wall.second;
-        const wallDateNum = Date.UTC(wall.year, wall.month - 1, wall.date);
-        const targetDateNum = Date.UTC(y, m - 1, d);
-        const diffSec = (targetDateNum - wallDateNum) / 1000 + (secOfDay - wallSec);
-        utcGuess += diffSec * 1000;
-      }
-      return utcGuess;
-    }
-
-    function formatUtcMsToLocalHM(utcMs) {
-      const dt = new Date(utcMs);
-      return `${pad2(dt.getHours())}:${pad2(dt.getMinutes())}`;
-    }
-
-    function convertEtSecToLocalTimeStr(dateKey, secOfDay) {
-      return formatUtcMsToLocalHM(etDateTimeToUtcMs(dateKey, secOfDay));
-    }
-
-    function getLocalTimezoneLabel() {
-      const offsetMin = -new Date().getTimezoneOffset();
-      const sign = offsetMin >= 0 ? "+" : "-";
-      const absMin = Math.abs(offsetMin);
-      const h = Math.floor(absMin / 60);
-      const m = absMin % 60;
-      return m === 0 ? `UTC${sign}${h}` : `UTC${sign}${h}:${pad2(m)}`;
-    }
-
-    function getSessionLocalRangeText(dateKey, code) {
-      const isEarlyClose = getDayOfWeekFromKey(dateKey) >= 1 && getDayOfWeekFromKey(dateKey) <= 5 && getMarketEventForDate(dateKey)?.type === "EARLY_CLOSE";
-      const ev = getMarketEventForDate(dateKey);
-      const closeSec = isEarlyClose && ev.earlyCloseSec ? ev.earlyCloseSec : 16 * 3600;
-      const postEndSec = isEarlyClose && ev.postCloseSec ? ev.postCloseSec : 20 * 3600;
-      const tzLbl = getLocalTimezoneLabel();
-
-      if (code === "P") {
-        return `${convertEtSecToLocalTimeStr(dateKey, 4 * 3600)} - ${convertEtSecToLocalTimeStr(dateKey, 9 * 3600 + 30 * 60)} ${tzLbl}`;
-      }
-      if (code === "R") {
-        return `${convertEtSecToLocalTimeStr(dateKey, 9 * 3600 + 30 * 60)} - ${convertEtSecToLocalTimeStr(dateKey, closeSec)} ${tzLbl}`;
-      }
-      if (code === "A") {
-        return `${convertEtSecToLocalTimeStr(dateKey, closeSec)} - ${convertEtSecToLocalTimeStr(dateKey, postEndSec)} ${tzLbl}`;
-      }
-      if (code === "O") {
-        return `${convertEtSecToLocalTimeStr(dateKey, 20 * 3600)} - ${convertEtSecToLocalTimeStr(addDaysToDateKey(dateKey, 1), 4 * 3600)} ${tzLbl}`;
-      }
-      return `${tzLbl}`;
-    }
-
-    function saveAgenda() {
-      agendaEvents.sort((a, b) => `${a.date || ""} ${a.time || ""}`.localeCompare(`${b.date || ""} ${b.time || ""}`));
-      localStorage.setItem("watch_agenda_v1", JSON.stringify(agendaEvents));
-      renderAgenda();
-      renderMarketCalendarBanner();
-    }
-
-    function addAgendaEvent() {
-      unlockAudio();
-      const title = document.getElementById("agendaTitleInput").value.trim();
-      const date = document.getElementById("agendaDateInput").value;
-      const time = document.getElementById("agendaTimeInput").value || "08:30";
-
-      if (!title || !date) {
-        showToast("⚠️ يرجى إدخال اسم التذكير والتاريخ");
-        return;
-      }
-
-      agendaEvents.push({
-        id: Date.now(),
-        title,
-        date,
-        time
-      });
-
-      document.getElementById("agendaTitleInput").value = "";
-      saveAgenda();
-    }
-
-    function deleteAgendaEvent(id) {
-      agendaEvents = agendaEvents.filter(ev => ev.id !== id);
-      saveAgenda();
-    }
-
-    function renderAgenda() {
-      const container = document.getElementById("agendaList");
-      const countEl = document.getElementById("agendaCount");
-      if (!container || !countEl) return;
-
-      countEl.textContent = agendaEvents.length;
-      container.innerHTML = "";
-
-      if (!agendaEvents.length) {
-        container.innerHTML = `<div style="font-size:12px; color:var(--muted); text-align:center; padding:6px;">لا توجد تذكيرات إضافية</div>`;
-        return;
-      }
-
-      agendaEvents.forEach(ev => {
-        const row = document.createElement("div");
-        row.className = "sub-row";
-        row.innerHTML = `
-          <div>
-            <strong>${ev.title}</strong>
-            <div style="color:var(--muted); font-size:11px; margin-top:2px;">${ev.date} • ${ev.time}</div>
-          </div>
-          <button class="btn btn-sm" style="color:var(--red); border-color:var(--red);" onclick="deleteAgendaEvent(${ev.id})">حذف</button>
-        `;
-        container.appendChild(row);
-      });
-    }
-
-    function renderMarketCalendarBanner() {
-      if (!calBannerEl) return;
-      const et = getEtWallTime(new Date());
-      const todayKey = formatDateKey(et.year, et.month, et.date);
-      const lines = [];
-
-      for (let i = 0; i <= 7; i++) {
-        const k = addDaysToDateKey(todayKey, i);
-        const ev = getMarketEventForDate(k);
-        if (ev) {
-          const dayTag = i === 0 ? "اليوم" : (i === 1 ? "غداً" : k);
-          if (ev.type === "CLOSED") {
-            lines.push(`
-              <div class="cal-line">
-                <span><span class="cal-badge-holiday">عطلة سوق الأسهم:</span> ${ev.name}</span>
-                <span style="color:var(--muted); direction:ltr;">${dayTag} (${k})</span>
-              </div>
-            `);
-          } else if (ev.type === "EARLY_CLOSE") {
-            const localCloseStr = convertEtSecToLocalTimeStr(k, ev.earlyCloseSec || 13 * 3600);
-            lines.push(`
-              <div class="cal-line">
-                <span><span class="cal-badge-early">إغلاق مبكر:</span> ${ev.name} (${localCloseStr} المحلي)</span>
-                <span style="color:var(--muted); direction:ltr;">${dayTag} (${k})</span>
-              </div>
-            `);
-          }
-        }
-      }
-
-      agendaEvents.forEach(ev => {
-        if (!ev.date) return;
-        if (ev.date >= todayKey && ev.date <= addDaysToDateKey(todayKey, 7)) {
-          const whenLabel = ev.date === todayKey ? `اليوم ${ev.time}` : `${ev.date} ${ev.time}`;
-          lines.push(`
-            <div class="cal-line">
-              <span><span class="cal-badge-event">تذكير:</span> ${ev.title}</span>
-              <span style="color:var(--muted); direction:ltr;">${whenLabel}</span>
-            </div>
-          `);
-        }
-      });
-
-      if (!lines.length) {
-        calBannerEl.classList.remove("show");
-        calBannerEl.innerHTML = "";
-        return;
-      }
-
-      calBannerEl.innerHTML = lines.join("");
-      calBannerEl.classList.add("show");
-    }
-
-    function updateBackupStats() {
-      const box = document.getElementById("backupStatsText");
-      if (!box) return;
-      const posCount = Object.keys(positions).length;
-      box.innerHTML = `
-        • الأصول في القائمة: <strong>${assets.length}</strong><br>
-        • المراكز المفتوحة في المحفظة: <strong>${posCount}</strong><br>
-        • التنبيهات المسجلة: <strong>${alerts.length}</strong><br>
-        • التذكيرات الإضافية: <strong>${agendaEvents.length}</strong>
-      `;
-    }
-
-    function exportBackupJson() {
-      unlockAudio();
-      const backupPayload = {
-        app: "prices-viewer",
-        version: 2,
-        exportedAt: new Date().toISOString(),
-        data: {
-          watch_assets_v1: assets,
-          watch_alerts_v1: alerts,
-          watch_positions_v1: positions,
-          watch_agenda_v1: agendaEvents,
-          watch_theme_v1: savedTheme,
-          watch_sound_v1: soundEnabled,
-          watch_hide_toolbar_v1: hideSideToolbar,
-          watch_tf_list_v1: customTfList,
-          watch_active_tf_v1: activeTvInterval,
-          watch_pnl_summary_hidden_v1: pnlSummaryHidden
-        }
-      };
-
-      const jsonStr = JSON.stringify(backupPayload, null, 2);
-      const blob = new Blob([jsonStr], { type: "application/json" });
-      const url = URL.createObjectURL(blob);
-      const dateTag = new Date().toISOString().slice(0, 10);
-
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `prices-viewer-backup-${dateTag}.json`;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
-
-      showToast("✅ تم تصدير ملف النسخة الاحتياطية JSON بنجاح");
-    }
-
-    function triggerImportJson() {
-      unlockAudio();
-      const input = document.getElementById("importJsonInput");
-      if (input) {
-        input.value = "";
-        input.click();
-      }
-    }
-
-    function handleImportJson(event) {
-      const file = event.target.files && event.target.files[0];
-      if (!file) return;
-
-      const reader = new FileReader();
-      reader.onload = function(e) {
-        try {
-          const parsed = JSON.parse(e.target.result);
-          const data = parsed.data || parsed;
-
-          if (!Array.isArray(data.watch_assets_v1)) {
-            showToast("❌ ملف JSON غير صالح أو لا يخص هذا التطبيق");
-            return;
-          }
-
-          assets = data.watch_assets_v1;
-          alerts = Array.isArray(data.watch_alerts_v1) ? data.watch_alerts_v1 : [];
-          positions = (data.watch_positions_v1 && typeof data.watch_positions_v1 === "object") ? data.watch_positions_v1 : {};
-          agendaEvents = Array.isArray(data.watch_agenda_v1) ? data.watch_agenda_v1 : [];
-          savedTheme = data.watch_theme_v1 || savedTheme;
-          soundEnabled = typeof data.watch_sound_v1 === "boolean" ? data.watch_sound_v1 : soundEnabled;
-          hideSideToolbar = typeof data.watch_hide_toolbar_v1 === "boolean" ? data.watch_hide_toolbar_v1 : hideSideToolbar;
-          customTfList = Array.isArray(data.watch_tf_list_v1) ? data.watch_tf_list_v1 : customTfList;
-          activeTvInterval = data.watch_active_tf_v1 || activeTvInterval;
-          pnlSummaryHidden = typeof data.watch_pnl_summary_hidden_v1 === "boolean" ? data.watch_pnl_summary_hidden_v1 : pnlSummaryHidden;
-
-          localStorage.setItem("watch_assets_v1", JSON.stringify(assets));
-          localStorage.setItem("watch_alerts_v1", JSON.stringify(alerts));
-          localStorage.setItem("watch_positions_v1", JSON.stringify(positions));
-          localStorage.setItem("watch_agenda_v1", JSON.stringify(agendaEvents));
-          localStorage.setItem("watch_theme_v1", savedTheme);
-          localStorage.setItem("watch_sound_v1", JSON.stringify(soundEnabled));
-          localStorage.setItem("watch_hide_toolbar_v1", JSON.stringify(hideSideToolbar));
-          localStorage.setItem("watch_tf_list_v1", JSON.stringify(customTfList));
-          localStorage.setItem("watch_active_tf_v1", activeTvInterval);
-          localStorage.setItem("watch_pnl_summary_hidden_v1", JSON.stringify(pnlSummaryHidden));
-
-          applyTheme(savedTheme);
-          applyPnlSummaryState();
-          updateSoundButton();
-          populateSelect("posAssetSelect");
-          populateSelect("alertAssetSelect");
-          renderList();
-          renderPositions();
-          renderAlerts();
-          renderAgenda();
-          renderMarketCalendarBanner();
-          updateTotalPnl();
-          updateBackupStats();
-          connectEquity();
-          connectCrypto();
-          connectPerp();
-          startIndexPolling();
-
-          showToast("✅ تم استيراد النسخة الاحتياطية واستعادة البيانات بنجاح");
-        } catch (err) {
-          showToast("❌ تعذر قراءة الملف: تأكد أنه بصيغة JSON صحيحة");
-        }
-      };
-      reader.readAsText(file);
-    }
-
-    function toggleEdit() {
-      unlockAudio();
-      clearLongPressTimer();
-      const isEdit = listEl.classList.toggle("edit-mode");
-      editBtn.classList.toggle("active-mode", isEdit);
-      editBtn.textContent = isEdit ? "✓ إنهاء الترتيب" : "تعديل / ترتيب";
-    }
-
-    function moveAsset(index, delta) {
-      unlockAudio();
-      const targetIndex = index + delta;
-      if (targetIndex < 0 || targetIndex >= assets.length) return;
-      const temp = assets[index];
-      assets[index] = assets[targetIndex];
-      assets[targetIndex] = temp;
-      saveAssets();
-      renderList();
-    }
-
-    function startTouchDrag(e, index) {
-      if (!listEl.classList.contains("edit-mode")) return;
-      unlockAudio();
-      const touch = e.touches ? e.touches[0] : e;
-      const rowEl = listEl.querySelector(`.item[data-index="${index}"]`);
-      if (!rowEl) return;
-
-      dragState = {
-        active: true,
-        sourceIndex: index,
-        targetIndex: index,
-        rowEl,
-        startY: touch.clientY,
-        currentY: touch.clientY
-      };
-      rowEl.classList.add("dragging");
-      if (e.cancelable) e.preventDefault();
-    }
-
-    function updateDragVisuals(items, sourceIdx, targetIdx, offsetY) {
-      const draggedEl = items[sourceIdx];
-      const stepHeight = draggedEl ? (draggedEl.getBoundingClientRect().height + 6) : 56;
-
-      items.forEach((el, idx) => {
-        if (idx === sourceIdx) {
-          el.style.transform = `translateY(${offsetY}px) scale(1.015)`;
-          el.classList.add("dragging");
-          return;
-        }
-        el.classList.remove("dragging");
-        if (sourceIdx < targetIdx && idx > sourceIdx && idx <= targetIdx) {
-          el.style.transform = `translateY(${-stepHeight}px)`;
-        } else if (sourceIdx > targetIdx && idx >= targetIdx && idx < sourceIdx) {
-          el.style.transform = `translateY(${stepHeight}px)`;
-        } else {
-          el.style.transform = "";
-        }
-      });
-    }
-
-    function handleTouchMove(e) {
-      if (!dragState.active) return;
-      const touch = e.touches ? e.touches[0] : e;
-      const currentY = touch.clientY;
-      if (e.cancelable) e.preventDefault();
-
-      dragState.currentY = currentY;
-      const deltaY = currentY - dragState.startY;
-      const items = Array.from(listEl.querySelectorAll(".item"));
-      if (!items.length) return;
-
-      let bestTarget = dragState.sourceIndex;
-      for (let i = 0; i < items.length; i++) {
-        const rect = items[i].getBoundingClientRect();
-        const midY = rect.top + rect.height / 2;
-        if (currentY > midY) {
-          bestTarget = i;
-        }
-      }
-
-      dragState.targetIndex = bestTarget;
-      updateDragVisuals(items, dragState.sourceIndex, dragState.targetIndex, deltaY);
-    }
-
-    function endTouchDrag() {
-      if (!dragState.active) return;
-      const { sourceIndex, targetIndex } = dragState;
-      dragState.active = false;
-      dragState.sourceIndex = -1;
-      dragState.targetIndex = -1;
-      dragState.rowEl = null;
-
-      if (sourceIndex !== targetIndex && sourceIndex >= 0 && targetIndex >= 0) {
-        const moved = assets.splice(sourceIndex, 1)[0];
-        assets.splice(targetIndex, 0, moved);
-        saveAssets();
-      }
-      renderList();
-    }
-
-    document.addEventListener("touchmove", handleTouchMove, { passive: false });
-    document.addEventListener("touchend", endTouchDrag);
-    document.addEventListener("touchcancel", endTouchDrag);
-
-    function saveAssets() {
-      localStorage.setItem("watch_assets_v1", JSON.stringify(assets));
-    }
-
-    function populateSelect(selectId) {
-      const sel = document.getElementById(selectId);
-      if (!sel) return;
-      sel.innerHTML = "";
-      assets.forEach(a => {
-        const opt = document.createElement("option");
-        opt.value = `${a.type}:${a.sym}`;
-        opt.textContent = `${a.sym} (${getTypeLabel(a.type)})`;
-        sel.appendChild(opt);
-      });
-    }
-
-    function quickAddIndex(sym) {
-      unlockAudio();
-      const norm = normalizeIndexSym(sym);
-      if (!assets.some(a => a.sym === norm && a.type === "INDEX")) {
-        assets.unshift({ sym: norm, type: "INDEX" });
-        saveAssets();
-        renderList();
-        populateSelect("posAssetSelect");
-        populateSelect("alertAssetSelect");
-        startIndexPolling();
-        showToast(`✅ تمت إضافة المؤشر ${norm}`);
-      } else {
-        showToast(`ℹ️ المؤشر ${norm} موجود بالفعل في القائمة`);
-      }
-    }
-
-    function addAsset() {
-      unlockAudio();
-      const input = document.getElementById("newSymInput");
-      const type = document.getElementById("newTypeInput").value;
-      let sym = input.value.trim().toUpperCase().replace(/\.P$/, "");
-      if (!sym) return;
-
-      if (type === "INDEX") {
-        sym = normalizeIndexSym(sym);
-      }
-
-      if (!assets.some(a => a.sym === sym && a.type === type)) {
-        assets.push({ sym, type });
-        saveAssets();
-        input.value = "";
-        renderList();
-        populateSelect("posAssetSelect");
-        populateSelect("alertAssetSelect");
-        if (type === "STOCK") connectEquity();
-        if (type === "CRYPTO") connectCrypto();
-        if (type === "PERP") connectPerp();
-        if (type === "INDEX") startIndexPolling();
-      }
-    }
-
     function removeAsset(sym, type) {
-      unlockAudio();
-      const key = `${type}:${sym}`;
+      unlockAudio(); const k = `${type}:${sym}`;
       assets = assets.filter(a => !(a.sym === sym && a.type === type));
-      delete marketData[key];
-      delete positions[key];
-      saveAssets();
-      scheduleSaveMarketCache();
-      localStorage.setItem("watch_positions_v1", JSON.stringify(positions));
-      renderList();
-      renderPositions();
-      updateTotalPnl();
-      populateSelect("posAssetSelect");
-      populateSelect("alertAssetSelect");
-      if (type === "STOCK") connectEquity();
-      if (type === "CRYPTO") connectCrypto();
-      if (type === "PERP") connectPerp();
-      if (type === "INDEX") startIndexPolling();
+      delete mkt[k]; delete positions[k];
+      sv("watch_assets_v1", assets); sv("watch_positions_v1", positions); saveCache();
+      renderList(); renderPos(); updTotPnl(); reconnectAll(type);
     }
 
-    function savePosition() {
+    function savePos() {
       unlockAudio();
-      const key = document.getElementById("posAssetSelect").value;
-      const side = document.getElementById("posSideInput").value === "SHORT" ? "SHORT" : "LONG";
-      const entry = parseFloat(document.getElementById("posEntryInput").value);
-      const marginVal = parseFloat(document.getElementById("posMarginInput").value);
-      const levVal = parseFloat(document.getElementById("posLevInput").value);
-      const rawQty = parseFloat(document.getElementById("posQtyInput").value);
-
-      if (!key || isNaN(entry) || entry <= 0) {
-        showToast("⚠️ يرجى إدخال سعر دخول Entry Price صحيح");
-        return;
-      }
-
-      const hasMarginLev = !isNaN(marginVal) && marginVal > 0 && !isNaN(levVal) && levVal > 0;
-      const hasQty = !isNaN(rawQty) && rawQty > 0;
-
-      if (!hasMarginLev && !hasQty) {
-        showToast("⚠️ أدخل Margin والرافعة Leverage معاً، أو أدخل Qty");
-        return;
-      }
-
-      const leverage = hasMarginLev ? levVal : (!isNaN(levVal) && levVal > 0 ? levVal : 1);
-      const qty = hasMarginLev ? ((marginVal * leverage) / entry) : rawQty;
-      const margin = hasMarginLev ? marginVal : ((qty * entry) / leverage);
-
-      positions[key] = {
-        entry,
-        qty,
-        side,
-        margin,
-        leverage
-      };
-
-      localStorage.setItem("watch_positions_v1", JSON.stringify(positions));
-      document.getElementById("posEntryInput").value = "";
-      document.getElementById("posMarginInput").value = "";
-      document.getElementById("posLevInput").value = "";
-      document.getElementById("posQtyInput").value = "";
-      renderPositions();
-      renderList();
-      updateTotalPnl();
+      const key = posAsset.value, side = posSide.value, entry = parseFloat(posEntry.value),
+            mIn = parseFloat(posMargin.value), lIn = parseFloat(posLev.value), qIn = parseFloat(posQty.value);
+      if (!key || isNaN(entry) || entry <= 0) return showToast("⚠️ أدخل Entry Price صحيح");
+      const okML = !isNaN(mIn) && mIn > 0 && !isNaN(lIn) && lIn > 0, okQ = !isNaN(qIn) && qIn > 0;
+      if (!okML && !okQ) return showToast("⚠️ أدخل Margin والرافعة معاً، أو Qty");
+      const leverage = okML ? lIn : (!isNaN(lIn) && lIn > 0 ? lIn : 1);
+      const qty = okML ? (mIn * leverage) / entry : qIn;
+      const margin = okML ? mIn : (qty * entry) / leverage;
+      positions[key] = { entry, qty, side, margin, leverage };
+      sv("watch_positions_v1", positions);
+      posEntry.value = posMargin.value = posLev.value = posQty.value = "";
+      renderPos(); renderList(); updTotPnl();
     }
-
-    function deletePosition(key) {
-      delete positions[key];
-      localStorage.setItem("watch_positions_v1", JSON.stringify(positions));
-      renderPositions();
-      renderList();
-      updateTotalPnl();
-    }
-
-    function calcAssetPnl(key, currentPrice) {
-      const pos = positions[key];
-      const price = parseFloat(currentPrice);
+    function calcPnl(key, p) {
+      const pos = positions[key], price = parseFloat(p);
       if (!pos || !pos.entry || !pos.qty || !price) return null;
-      const side = pos.side === "SHORT" ? "SHORT" : "LONG";
-      const pnlUsd = side === "SHORT"
-        ? (pos.entry - price) * pos.qty
-        : (price - pos.entry) * pos.qty;
-
-      const hasMargin = pos.margin && pos.margin > 0;
-      const pnlPct = hasMargin
-        ? (pnlUsd / pos.margin) * 100
-        : (side === "SHORT"
-          ? ((pos.entry - price) / pos.entry) * 100
-          : ((price - pos.entry) / pos.entry) * 100);
-
-      const basis = hasMargin ? pos.margin : (pos.entry * pos.qty);
-      return {
-        pnlUsd,
-        pnlPct,
-        costBasis: basis,
-        entry: pos.entry,
-        qty: pos.qty,
-        side,
-        margin: pos.margin || null,
-        leverage: pos.leverage || null,
-        hasMargin
-      };
+      const pnlUsd = pos.side === "SHORT" ? (pos.entry - price) * pos.qty : (price - pos.entry) * pos.qty;
+      const hasM = pos.margin > 0;
+      const pnlPct = hasM ? (pnlUsd / pos.margin) * 100 : ((pos.side === "SHORT" ? pos.entry - price : price - pos.entry) / pos.entry) * 100;
+      return { pnlUsd, pnlPct, basis: hasM ? pos.margin : pos.entry * pos.qty, side: pos.side, lev: pos.leverage, hasM };
     }
-
-    function formatPnlHtml(pnl) {
-      if (!pnl) return "";
-      const cls = pnl.pnlUsd > 0 ? "pnl-pos" : (pnl.pnlUsd < 0 ? "pnl-neg" : "pnl-flat");
-      const sign = pnl.pnlUsd > 0 ? "+" : "";
-      const sideBadge = `<span class="side-badge ${pnl.side === "SHORT" ? "side-short" : "side-long"}">${pnl.side}${pnl.leverage ? " " + pnl.leverage + "x" : ""}</span>`;
-      const pctLabel = pnl.hasMargin ? "ROE" : "";
-      return `${sideBadge}<span class="${cls}">P&L: ${sign}$${formatNum(pnl.pnlUsd)} (${sign}${pnl.pnlPct.toFixed(2)}%${pctLabel ? " " + pctLabel : ""})</span>`;
+    function pnlHtml(r) {
+      if (!r) return "";
+      const c = r.pnlUsd > 0 ? "pos" : r.pnlUsd < 0 ? "neg" : "flat", s = r.pnlUsd > 0 ? "+" : "";
+      return `<span class="side ${r.side}">${r.side}${r.lev ? " " + r.lev + "x" : ""}</span><span class="${c}">P&L: ${s}$${fmtN(r.pnlUsd)} (${s}${r.pnlPct.toFixed(2)}%${r.hasM ? " ROE" : ""})</span>`;
     }
-
-    function renderPositions() {
-      const container = document.getElementById("positionList");
-      const countEl = document.getElementById("positionsCount");
-      if (!container || !countEl) return;
-
-      const entries = Object.entries(positions);
-      countEl.textContent = entries.length;
-      container.innerHTML = "";
-
-      if (!entries.length) {
-        container.innerHTML = `<div style="font-size:12px; color:var(--muted); text-align:center; padding:8px;">لا توجد مراكز محفوظة حالياً</div>`;
-        return;
-      }
-
-      entries.forEach(([key, pos]) => {
-        const [type, sym] = key.split(":");
-        const side = pos.side === "SHORT" ? "SHORT" : "LONG";
-        const curPrice = marketData[key]?.price;
-        const pnl = calcAssetPnl(key, curPrice);
-        const metaParts = [];
-        if (pos.margin) metaParts.push(`Margin: $${formatNum(pos.margin)}`);
-        if (pos.leverage) metaParts.push(`${pos.leverage}x`);
-        metaParts.push(`Qty: ${Number(pos.qty).toFixed(4)}`);
-        metaParts.push(`Entry: $${formatNum(pos.entry)}`);
-
-        const row = document.createElement("div");
-        row.className = "sub-row";
-        row.innerHTML = `
-          <div>
-            <strong>${sym || key}</strong> <span style="color:var(--muted); font-size:10px;">(${getTypeLabel(type)})</span>
-            <span class="side-badge ${side === "SHORT" ? "side-short" : "side-long"}">${side}</span>
-            <div style="color:var(--muted); font-size:11px; margin-top:2px;">${metaParts.join(" • ")}</div>
-            <div style="margin-top:3px;">${pnl ? formatPnlHtml(pnl) : `<span style="color:var(--muted);">Waiting for live price...</span>`}</div>
-          </div>
-          <button class="btn btn-sm" style="color:var(--red); border-color:var(--red);" onclick="deletePosition('${key}')">حذف</button>
-        `;
-        container.appendChild(row);
-      });
+    function renderPos() {
+      const entries = Object.entries(positions); posCnt.textContent = entries.length;
+      posList.innerHTML = entries.length ? entries.map(([k, v]) => {
+        const [t, s] = k.split(":"), r = calcPnl(k, mkt[k]?.price);
+        return `<div class="sub-row"><div><b>${s}</b> <span style="color:var(--muted);font-size:10px;">(${typeAr(t)})</span> <span class="side ${v.side}">${v.side}</span>
+          <div class="sub">${v.margin ? "Margin: $" + fmtN(v.margin) + " • " : ""}${v.lev ? v.lev + "x • " : ""}Qty: ${Number(v.qty).toFixed(4)} • Entry: $${fmtN(v.entry)}</div>
+          <div style="margin-top:3px;">${r ? pnlHtml(r) : `<span class="sub">Waiting...</span>`}</div></div>
+          <button class="btn btn-sm btn-del" onclick="delete positions['${k}'];sv('watch_positions_v1',positions);renderPos();renderList();updTotPnl();">حذف</button></div>`;
+      }).join("") : `<div class="sub" style="text-align:center;">لا توجد مراكز</div>`;
     }
-
-    function updateTotalPnl() {
-      const totalEl = document.getElementById("totalPnlText");
-      if (!totalEl) return;
-
-      let totalPnl = 0;
-      let totalBasis = 0;
-      let hasAny = false;
-
-      Object.keys(positions).forEach(key => {
-        const pnl = calcAssetPnl(key, marketData[key]?.price);
-        if (pnl) {
-          hasAny = true;
-          totalPnl += pnl.pnlUsd;
-          totalBasis += pnl.costBasis;
-        }
-      });
-
-      if (!hasAny) {
-        totalEl.className = "pnl-flat";
-        totalEl.textContent = "$0.00 (0.00%)";
-        return;
-      }
-
-      const totalPct = totalBasis > 0 ? (totalPnl / totalBasis) * 100 : 0;
-      const sign = totalPnl > 0 ? "+" : "";
-      totalEl.className = totalPnl > 0 ? "pnl-pos" : (totalPnl < 0 ? "pnl-neg" : "pnl-flat");
-      totalEl.textContent = `${sign}$${formatNum(totalPnl)} (${sign}${totalPct.toFixed(2)}%)`;
-    }
-
-    function saveAlerts() {
-      localStorage.setItem("watch_alerts_v1", JSON.stringify(alerts));
-      renderList();
-      renderAlerts();
+    function updTotPnl() {
+      let sum = 0, bas = 0, any = false;
+      Object.keys(positions).forEach(k => { const r = calcPnl(k, mkt[k]?.price); if (r) { any = true; sum += r.pnlUsd; bas += r.basis; } });
+      if (!any) { totPnl.className = "flat"; totPnl.textContent = "$0.00 (0.00%)"; return; }
+      const pct = bas > 0 ? (sum / bas) * 100 : 0, s = sum > 0 ? "+" : "";
+      totPnl.className = sum > 0 ? "pos" : sum < 0 ? "neg" : "flat";
+      totPnl.textContent = `${s}$${fmtN(sum)} (${s}${pct.toFixed(2)}%)`;
     }
 
     function addAlert() {
       unlockAudio();
-      const assetKey = document.getElementById("alertAssetSelect").value;
-      const dir = document.getElementById("alertDirInput").value;
-      const targetPrice = parseFloat(document.getElementById("alertPriceInput").value);
+      const assetKey = alAsset.value, dir = alDir.value, targetPrice = parseFloat(alPrice.value);
       if (!assetKey || isNaN(targetPrice) || targetPrice <= 0) return;
-
-      alerts.push({
-        id: Date.now(),
-        assetKey,
-        dir,
-        targetPrice,
-        triggered: false
-      });
-      document.getElementById("alertPriceInput").value = "";
-      saveAlerts();
+      alerts.push({ id: Date.now(), assetKey, dir, targetPrice, triggered: false });
+      alPrice.value = ""; sv("watch_alerts_v1", alerts); renderList(); renderAlerts();
     }
-
-    function resetAlert(id) {
-      const al = alerts.find(x => x.id === id);
-      if (al) {
-        al.triggered = false;
-        saveAlerts();
-      }
-    }
-
-    function deleteAlert(id) {
-      alerts = alerts.filter(x => x.id !== id);
-      saveAlerts();
-    }
-
     function renderAlerts() {
-      const container = document.getElementById("alertList");
-      const countEl = document.getElementById("alertsCount");
-      if (!container || !countEl) return;
-      countEl.textContent = alerts.length;
-      container.innerHTML = "";
-
-      if (!alerts.length) {
-        container.innerHTML = `<div style="font-size:12px; color:var(--muted); text-align:center; padding:8px;">لا توجد تنبيهات مسجلة حالياً</div>`;
-        return;
-      }
-
-      alerts.forEach(al => {
-        const [type, sym] = al.assetKey.split(":");
-        const symbolCond = al.dir === "gte" ? "≥" : "≤";
-        const row = document.createElement("div");
-        row.className = `sub-row ${al.triggered ? "triggered" : ""}`;
-        row.innerHTML = `
-          <div>
-            <strong>${sym || al.assetKey}</strong> <span style="color:var(--muted); font-size:10px;">(${getTypeLabel(type)})</span> ${symbolCond} <strong>$${formatNum(al.targetPrice)}</strong>
-            <span class="alert-status ${al.triggered ? "st-done" : "st-active"}">
-              ${al.triggered ? "تم التنبيه" : "نشط"}
-            </span>
-          </div>
-          <div style="display:flex; gap:4px;">
-            ${al.triggered ? `<button class="btn btn-sm" onclick="resetAlert(${al.id})">إعادة تفعيل</button>` : ""}
-            <button class="btn btn-sm" style="color:var(--red); border-color:var(--red);" onclick="deleteAlert(${al.id})">حذف</button>
-          </div>
-        `;
-        container.appendChild(row);
-      });
+      alCnt.textContent = alerts.length;
+      alList.innerHTML = alerts.length ? alerts.map(a => {
+        const [t, s] = a.assetKey.split(":");
+        return `<div class="sub-row"><div><b>${s}</b> <span style="color:var(--muted);font-size:10px;">(${typeAr(t)})</span> ${a.dir === "gte" ? "≥" : "≤"} <b>$${fmtN(a.targetPrice)}</b>
+          <span class="st-pill ${a.triggered ? "st-off" : "st-on"}">${a.triggered ? "تم التنبيه" : "نشط"}</span></div>
+          <div style="display:flex;gap:4px;">${a.triggered ? `<button class="btn btn-sm" onclick="alerts.find(x=>x.id===${a.id}).triggered=false;sv('watch_alerts_v1',alerts);renderList();renderAlerts();">إعادة</button>` : ""}
+          <button class="btn btn-sm btn-del" onclick="alerts=alerts.filter(x=>x.id!==${a.id});sv('watch_alerts_v1',alerts);renderList();renderAlerts();">حذف</button></div></div>`;
+      }).join("") : `<div class="sub" style="text-align:center;">لا توجد تنبيهات</div>`;
     }
-
-    function showToast(msg) {
-      const toast = document.getElementById("alertToast");
-      const text = document.getElementById("toastText");
-      if (!toast || !text) return;
-      text.textContent = msg;
-      toast.classList.add("show");
-    }
-
-    function dismissToast() {
-      document.getElementById("alertToast").classList.remove("show");
-    }
-
-    function checkAlerts(key, currentPrice) {
-      const price = parseFloat(currentPrice);
-      if (isNaN(price) || price <= 0) return;
-
-      let changed = false;
-      alerts.forEach(al => {
-        if (al.assetKey !== key || al.triggered) return;
-        const hit = (al.dir === "gte" && price >= al.targetPrice) || (al.dir === "lte" && price <= al.targetPrice);
-        if (hit) {
-          al.triggered = true;
-          changed = true;
-          const [type, sym] = key.split(":");
-          const condTxt = al.dir === "gte" ? "تجاوز أو وصل إلى" : "هبط إلى أو دون";
-          const msg = `🔔 تنبيه ${sym || key} (${getTypeLabel(type)}): السعر الحالي ${type === "INDEX" ? "" : "$"}${formatNum(price)} ${condTxt} ${type === "INDEX" ? "" : "$"}${formatNum(al.targetPrice)}`;
-          showToast(msg);
-          playBeep();
-          if ("Notification" in window && Notification.permission === "granted") {
-            try { new Notification(`تنبيه سعر ${sym || key}`, { body: msg }); } catch (e) {}
-          }
+    function checkAlerts(key, p) {
+      const price = parseFloat(p); if (isNaN(price) || price <= 0) return;
+      let hitAny = false;
+      alerts.forEach(a => {
+        if (a.assetKey !== key || a.triggered) return;
+        if ((a.dir === "gte" && price >= a.targetPrice) || (a.dir === "lte" && price <= a.targetPrice)) {
+          a.triggered = true; hitAny = true;
+          const [t, s] = key.split(":"), unit = t === "INDEX" ? "" : "$";
+          const msg = `🔔 ${s}: ${unit}${fmtN(price)} ${a.dir === "gte" ? "≥" : "≤"} ${unit}${fmtN(a.targetPrice)}`;
+          showToast(msg); beep();
+          if ("Notification" in window && Notification.permission === "granted") try { new Notification(s, { body: msg }); } catch(_){}
         }
       });
-
-      if (changed) {
-        localStorage.setItem("watch_alerts_v1", JSON.stringify(alerts));
-        renderList();
-        renderAlerts();
-      }
+      if (hitAny) { sv("watch_alerts_v1", alerts); renderList(); renderAlerts(); }
     }
 
-    function hasActiveAlert(key) {
-      return alerts.some(a => a.assetKey === key && !a.triggered);
-    }
-
-    const SESSION_META = {
-      "P": {
-        cls: "sess-pre",
-        label: "Pre-Mkt",
-        svg: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v3"/><path d="M5.6 7.6l2.1 2.1"/><path d="M18.4 7.6l-2.1 2.1"/><path d="M3 18h18"/><path d="M7 18a5 5 0 0 1 10 0"/></svg>`
-      },
-      "R": {
-        cls: "sess-open",
-        label: "Mkt Open",
-        svg: `<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="6.5"/></svg>`
-      },
-      "A": {
-        cls: "sess-post",
-        label: "Post-Mkt",
-        svg: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18h18"/><path d="M7 18a5 5 0 0 1 10 0"/><path d="M12 6v3"/><path d="M7.5 10.5l1.5 1.5"/><path d="M16.5 10.5l-1.5 1.5"/></svg>`
-      },
-      "O": {
-        cls: "sess-night",
-        label: "Overnight",
-        svg: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>`
-      },
-      "C": {
-        cls: "sess-closed",
-        label: "Mkt Closed",
-        svg: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>`
-      }
+    const ET_FMT = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", weekday: "short", hour12: false, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit" });
+    const WD = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
+    const etNow = d => {
+      const m = {}; ET_FMT.formatToParts(d).forEach(p => m[p.type] = p.value);
+      return { day: WD[m.weekday] ?? 0, y: +m.year, mo: +m.month, da: +m.day, h: +m.hour % 24, mi: +m.minute, s: +m.second };
     };
+    const dKey = (y, m, d) => `${y}-${p2(m)}-${p2(d)}`;
+    const addDays = (k, n) => { const [y, m, d] = k.split("-").map(Number), dt = new Date(Date.UTC(y, m - 1, d + n)); return dKey(dt.getUTCFullYear(), dt.getUTCMonth() + 1, dt.getUTCDate()); };
+    const dowKey = k => { const [y, m, d] = k.split("-").map(Number); return new Date(Date.UTC(y, m - 1, d)).getUTCDay(); };
+    function etToLocalStr(k, sec) {
+      const [y, m, d] = k.split("-").map(Number);
+      let g = Date.UTC(y, m - 1, d, Math.floor(sec / 3600), Math.floor((sec % 3600) / 60), sec % 60);
+      for (let i = 0; i < 3; i++) {
+        const w = etNow(new Date(g));
+        g += ((Date.UTC(y, m - 1, d) - Date.UTC(w.y, w.mo - 1, w.da)) / 1000 + (sec - (w.h * 3600 + w.mi * 60 + w.s))) * 1000;
+      }
+      const dt = new Date(g); return `${p2(dt.getHours())}:${p2(dt.getMinutes())}`;
+    }
+    function tzLbl() { const off = -new Date().getTimezoneOffset(), s = off >= 0 ? "+" : "-", h = Math.floor(Math.abs(off) / 60), m = Math.abs(off) % 60; return m ? `UTC${s}${h}:${p2(m)}` : `UTC${s}${h}`; }
 
-    function getSessionMeta(mp) {
-      return SESSION_META[mp] || SESSION_META["C"];
+    function sessCode(ms = Date.now()) {
+      const e = etNow(new Date(ms)), sec = e.h * 3600 + e.mi * 60 + e.s, k = dKey(e.y, e.mo, e.da), ev = EVENTS[k];
+      if (e.day === 6) return "C";
+      if (e.day === 0) return sec >= 72000 ? "O" : "C";
+      if (ev?.t === "CLOSED") return "C";
+      const cls = ev?.t === "EARLY" && ev.c ? ev.c : 57600, pend = ev?.t === "EARLY" && ev.p ? ev.p : 72000;
+      if (sec < 14400) return "O"; if (sec < 34200) return "P"; if (sec < cls) return "R"; if (sec < pend) return "A";
+      return e.day === 5 ? "C" : "O";
+    }
+    function nextSess(ms) {
+      const e = etNow(new Date(ms)), sec = e.h * 3600 + e.mi * 60 + e.s, k = dKey(e.y, e.mo, e.da), cur = sessCode(ms);
+      for (let off = 0; off <= 10; off++) {
+        const dk = addDays(k, off), dow = dowKey(dk), ev = EVENTS[dk], isCl = dow >= 1 && dow <= 5 && ev?.t === "CLOSED";
+        const cls = dow >= 1 && dow <= 5 && ev?.t === "EARLY" && ev.c ? ev.c : 57600;
+        const list = dow >= 1 && dow <= 4 && !isCl ? [["P",14400],["R",34200],["A",cls],["O",72000]] : dow === 5 && !isCl ? [["P",14400],["R",34200],["A",cls]] : dow === 0 ? [["O",72000]] : [];
+        for (const [c, s] of list) { const d = off * 86400 + (s - sec); if (d > 0) return { cur, nxt: c, d }; }
+      }
+      return { cur, nxt: "P", d: 86400 };
+    }
+    const fmtCd = s => { const d = Math.floor(s / 86400), r = s % 86400, hh = p2(Math.floor(r / 3600)), mm = p2(Math.floor((r % 3600) / 60)), ss = p2(r % 60); return d ? `${d}d ${hh}:${mm}:${ss}` : `${hh}:${mm}:${ss}`; };
+
+    function tickClock() {
+      const { cur, nxt, d } = nextSess(Date.now()), cm = S_META[cur], nm = S_META[nxt];
+      sessPill.className = `sess-pill ${cm.c}`; sIcon.innerHTML = cm.ic; sCur.textContent = cm.l; sNxt.textContent = nm.l; sCd.textContent = fmtCd(d);
+      document.querySelectorAll(".s-tag").forEach(el => { el.className = `tag s-tag ${cm.c}`; el.innerHTML = `${cm.ic}<span>${cm.l}</span>`; });
+      if (smOpen) renderSessMap();
+    }
+    function openSessMap() { unlockAudio(); smOpen = true; renderSessMap(); smapModal.classList.add("show"); }
+    function closeSessMap() { smOpen = false; smapModal.classList.remove("show"); }
+    function renderSessMap() {
+      const now = new Date(), { cur, nxt, d } = nextSess(now.getTime()), cm = S_META[cur], nm = S_META[nxt];
+      const e = etNow(now), tk = dKey(e.y, e.mo, e.da), ev = EVENTS[tk], tz = tzLbl();
+      const cls = ev?.t === "EARLY" && ev.c ? ev.c : 57600, pend = ev?.t === "EARLY" && ev.p ? ev.p : 72000;
+      const rngMap = { P: `${etToLocalStr(tk,14400)} - ${etToLocalStr(tk,34200)} ${tz}`, R: `${etToLocalStr(tk,34200)} - ${etToLocalStr(tk,cls)} ${tz}`, A: `${etToLocalStr(tk,cls)} - ${etToLocalStr(tk,pend)} ${tz}`, O: `${etToLocalStr(tk,72000)} - ${etToLocalStr(addDays(tk,1),14400)} ${tz}` };
+      smTitle.innerHTML = `<span style="color:var(--${cur === "R" ? "g" : "acc"})">${cm.ic}</span><span>${cm.l}</span>`;
+      smRange.textContent = rngMap[cur] || tz;
+      smNext.innerHTML = `Next: <b>${nm.l}</b> in <b>${fmtCd(d)}</b>`;
+      const mon = new Date(now.getFullYear(), now.getMonth(), now.getDate() + (now.getDay() === 0 ? -6 : 1 - now.getDay()));
+      const days = ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"], nowPct = ((now.getHours() * 3600 + now.getMinutes() * 60 + now.getSeconds()) / 86400) * 100;
+      let rows = "";
+      for (let i = 0; i < 7; i++) {
+        const dt = new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + i), st = dt.getTime(), segs = [];
+        for (let s = 0; s < 86400; s += 300) {
+          const c = sessCode(st + (s + 150) * 1000), clsC = c === "C" ? "" : c;
+          if (segs.length && segs[segs.length - 1].c === clsC) segs[segs.length - 1].e = s + 300; else segs.push({ c: clsC, s, e: s + 300 });
+        }
+        const isT = dt.toDateString() === now.toDateString();
+        rows += `<div class="d-row ${isT ? "today" : ""}"><span class="d-lbl">${days[i]}</span><div class="track">${segs.filter(x => x.c).map(x => `<div class="seg ${x.c}" style="left:${(x.s/86400*100).toFixed(2)}%;width:${((x.e-x.s)/86400*100).toFixed(2)}%;"></div>`).join("")}</div></div>`;
+      }
+      smChart.innerHTML = `<div class="ticks"><span>00:00</span><span>06:00</span><span>12:00</span><span>18:00</span><span>23:00</span></div><div class="grid-a"><div class="now-l" style="left:calc(38px + (100% - 38px) * ${(nowPct/100).toFixed(4)});"><span class="now-b">${p2(now.getHours())}:${p2(now.getMinutes())}</span></div>${rows}</div>`;
+      smNote.innerHTML = ev?.t === "EARLY" ? `إغلاق مبكر (${ev.n}): <b>${etToLocalStr(tk, cls)}</b> (${tz}).` : ev?.t === "CLOSED" ? `عطلة سوق الأسهم: <b>${ev.n}</b>.` : `التوقيت المحلي: <b>${tz}</b>.`;
     }
 
-    function renderSessionTagHtml(key, mp) {
-      const m = getSessionMeta(mp);
-      return `<span class="tag ${m.cls}" id="tag-${key}">${m.svg}<span>${m.label}</span></span>`;
+    function addAgenda() {
+      unlockAudio(); const title = agTitle.value.trim(), date = agDate.value, time = agTime.value || "08:30";
+      if (!title || !date) return showToast("⚠️ أدخل التذكير والتاريخ");
+      agenda.push({ id: Date.now(), title, date, time });
+      agenda.sort((a, b) => `${a.date} ${a.time}`.localeCompare(`${b.date} ${b.time}`));
+      agTitle.value = ""; sv("watch_agenda_v1", agenda); renderAgenda(); renderBanner();
+    }
+    function renderAgenda() {
+      agCnt.textContent = agenda.length;
+      agList.innerHTML = agenda.length ? agenda.map(ev => `<div class="sub-row"><div><b>${ev.title}</b><div class="sub">${ev.date} • ${ev.time}</div></div><button class="btn btn-sm btn-del" onclick="agenda=agenda.filter(x=>x.id!==${ev.id});sv('watch_agenda_v1',agenda);renderAgenda();renderBanner();">حذف</button></div>`).join("") : `<div class="sub" style="text-align:center;">لا توجد تذكيرات</div>`;
+    }
+    function renderBanner() {
+      const e = etNow(new Date()), tk = dKey(e.y, e.mo, e.da), lines = [];
+      for (let i = 0; i <= 7; i++) {
+        const k = addDays(tk, i), ev = EVENTS[k];
+        if (ev) lines.push(`<div class="cal-line"><span style="color:var(--${ev.t==="CLOSED"?"r":"acc"});font-weight:700;">${ev.t==="CLOSED"?"عطلة":"إغلاق مبكر"}: ${ev.n}</span><span class="sub">${k}</span></div>`);
+      }
+      agenda.filter(x => x.date >= tk && x.date <= addDays(tk, 7)).forEach(ev => lines.push(`<div class="cal-line"><span style="color:#38bdf8;font-weight:700;">تذكير: ${ev.title}</span><span class="sub">${ev.date} ${ev.time}</span></div>`));
+      calBanner.innerHTML = lines.join(""); calBanner.classList.toggle("show", lines.length > 0);
+    }
+    function renderTvCal() {
+      tvCalBox.innerHTML = `<div class="tradingview-widget-container" style="width:100%;height:350px;"><div class="tradingview-widget-container__widget"></div></div>`;
+      const s = document.createElement("script"); s.src = "https://s3.tradingview.com/external-embedding/embed-widget-events.js"; s.async = true;
+      s.text = JSON.stringify({ colorTheme: theme, isTransparent: false, width: "100%", height: 350, locale: "en", importanceFilter: calImp.value, currencyFilter: "USD" });
+      tvCalBox.firstChild.appendChild(s);
     }
 
-    const ET_PARTS_FMT = new Intl.DateTimeFormat("en-US", {
-      timeZone: "America/New_York",
-      weekday: "short",
-      hour12: false,
-      year: "numeric",
-      month: "2-digit",
-      day: "2-digit",
-      hour: "2-digit",
-      minute: "2-digit",
-      second: "2-digit"
+    function renderBackup() { bkStats.innerHTML = `• الأصول: <b>${assets.length}</b> • المراكز: <b>${Object.keys(positions).length}</b> • التنبيهات: <b>${alerts.length}</b> • التذكيرات: <b>${agenda.length}</b>`; }
+    function exportJson() {
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([JSON.stringify({ app: "prices-viewer", data: { watch_assets_v1: assets, watch_alerts_v1: alerts, watch_positions_v1: positions, watch_agenda_v1: agenda, watch_theme_v1: theme, watch_sound_v1: soundOn, watch_hide_toolbar_v1: hideTb, watch_active_tf_v1: activeTf, watch_pnl_summary_hidden_v1: hideSum } }, null, 2)], { type: "application/json" }));
+      a.download = `prices-viewer-${new Date().toISOString().slice(0, 10)}.json`; a.click(); showToast("✅ تم تصدير JSON");
+    }
+    function importJson(ev) {
+      const f = ev.target.files?.[0]; if (!f) return;
+      const r = new FileReader();
+      r.onload = e => {
+        try {
+          const d = JSON.parse(e.target.result).data || JSON.parse(e.target.result);
+          if (!Array.isArray(d.watch_assets_v1)) return showToast("❌ ملف غير صالح");
+          assets = d.watch_assets_v1; alerts = d.watch_alerts_v1 || []; positions = d.watch_positions_v1 || {}; agenda = d.watch_agenda_v1 || [];
+          theme = d.watch_theme_v1 || theme; soundOn = d.watch_sound_v1 ?? soundOn; hideTb = d.watch_hide_toolbar_v1 ?? hideTb;
+          activeTf = String(d.watch_active_tf_v1 || activeTf); hideSum = d.watch_pnl_summary_hidden_v1 ?? hideSum;
+          ["watch_assets_v1","watch_alerts_v1","watch_positions_v1","watch_agenda_v1","watch_theme_v1","watch_sound_v1","watch_hide_toolbar_v1","watch_active_tf_v1","watch_pnl_summary_hidden_v1"].forEach(k => localStorage.removeItem(k));
+          sv("watch_assets_v1",assets); sv("watch_alerts_v1",alerts); sv("watch_positions_v1",positions); sv("watch_agenda_v1",agenda);
+          sv("watch_theme_v1",theme); sv("watch_sound_v1",soundOn); sv("watch_hide_toolbar_v1",hideTb); sv("watch_active_tf_v1",activeTf); sv("watch_pnl_summary_hidden_v1",hideSum);
+          document.documentElement.setAttribute("data-theme", theme); syncBtns(); syncSummary(); renderList(); reconnectAll(); showToast("✅ تم الاستيراد");
+        } catch(_) { showToast("❌ خطأ في قراءة JSON"); }
+      };
+      r.readAsText(f);
+    }
+
+    function toTvSym(sym, type) {
+      const s = (sym || "").trim().toUpperCase(); if (!s) return "BINANCE:BTCUSDT";
+      if (s.includes(":")) return s;
+      if (type === "INDEX") return IDX_META[normIdx(s)]?.tv || `TVC:${normIdx(s)}`;
+      if (type === "PERP") return s.endsWith(".P") ? `BINANCE:${s}` : `BINANCE:${s}.P`;
+      return type === "CRYPTO" ? `BINANCE:${s}` : s;
+    }
+    function mountTv(tvSym) {
+      tvBox.innerHTML = ""; if (!window.TradingView?.widget) return;
+      const id = "tv_" + Date.now(), d = document.createElement("div"); d.id = id; d.style.width = d.style.height = "100%"; tvBox.appendChild(d);
+      new TradingView.widget({ container_id: id, autosize: true, symbol: tvSym, interval: activeTf, timezone: "Etc/UTC", theme, style: "1", locale: "en", allow_symbol_change: true, hide_side_toolbar: hideTb, withdateranges: true, studies: [] });
+    }
+    function openTv(sym, type) {
+      if (listEl.classList.contains("edit") || lp.fired) { lp.fired = false; return; }
+      unlockAudio(); curTvSym = toTvSym(sym, type); tvSymIn.value = curTvSym; syncBtns();
+      tvTfs.innerHTML = TFS.map(tf => `<button class="tf ${activeTf===tf?"on":""}" onclick="activeTf='${tf}';sv('watch_active_tf_v1',activeTf);openTv('${sym}','${type}')">${tf.endsWith("D")||tf.endsWith("W")?tf:(+tf>=60&&+tf%60===0?+tf/60+"h":tf+"m")}</button>`).join("");
+      tvModal.classList.add("show"); tvOpen = true; mountTv(curTvSym);
+    }
+    function applyTvSym() { const r = tvSymIn.value.trim().toUpperCase(); if (!r) return; curTvSym = r.includes(":") ? r : IDX_META[normIdx(r)]?.tv || (/US(DT|C)(\.P)?$/.test(r) ? `BINANCE:${r}` : r); tvSymIn.value = curTvSym; mountTv(curTvSym); }
+    function closeTv() { tvOpen = false; tvModal.classList.remove("show"); tvBox.innerHTML = ""; }
+    function toggleTb() { hideTb = !hideTb; sv("watch_hide_toolbar_v1", hideTb); syncBtns(); if (tvOpen) mountTv(curTvSym); }
+
+    function clrLp() { clearTimeout(lp.t); lp.t = null; lp.el?.classList.remove("lp"); lp.el = null; }
+    function pDown(e, i) {
+      if (listEl.classList.contains("edit") || e.target.closest(".handle,.ed-c,.del,button") || (e.pointerType === "mouse" && e.button !== 0)) return;
+      clrLp(); lp.x = e.clientX; lp.y = e.clientY; lp.fired = false; lp.el = listEl.children[i]; lp.el?.classList.add("lp");
+      lp.t = setTimeout(() => { lp.fired = true; lp.el?.classList.remove("lp"); try { navigator.vibrate?.(25); } catch(_){} openIns(i, "below"); }, 450);
+    }
+    function pMove(e) { if (lp.t && (Math.abs(e.clientX - lp.x) > 10 || Math.abs(e.clientY - lp.y) > 10)) clrLp(); }
+    function pUp() { if (lp.t) clearTimeout(lp.t); else { lp.el?.classList.remove("lp"); lp.el = null; } }
+    function openIns(i, pos) {
+      const a = assets[i]; if (!a) return; unlockAudio(); insState = { idx: i, sym: a.sym, pos };
+      insTarget.textContent = `${a.sym} (${typeAr(a.type)})`; setInsPos(pos); insSym.value = ""; insModal.classList.add("show"); setTimeout(() => insSym.focus(), 60);
+    }
+    function setInsPos(pos) { insState.pos = pos; insAbove.classList.toggle("on", pos === "above"); insBelow.classList.toggle("on", pos === "below"); }
+    function closeIns() { insModal.classList.remove("show"); setTimeout(() => lp.fired = false, 120); }
+    function confirmIns() {
+      const type = insType.value; let sym = insSym.value.trim().toUpperCase().replace(/\.P$/, ""); if (!sym) return;
+      if (type === "INDEX") sym = normIdx(sym);
+      if (assets.some(a => a.sym === sym && a.type === type)) { closeIns(); return showToast(`ℹ️ ${sym} موجود بالفعل`); }
+      assets.splice(insState.pos === "above" ? insState.idx : insState.idx + 1, 0, { sym, type });
+      sv("watch_assets_v1", assets); renderList(); reconnectAll(type); closeIns();
+      showToast(`✅ تمت إضافة ${sym} ${insState.pos === "above" ? "فوق" : "تحت"} ${insState.sym}`);
+    }
+
+    function toggleEdit() { unlockAudio(); clrLp(); const on = listEl.classList.toggle("edit"); editBtn.classList.toggle("on", on); editBtn.textContent = on ? "✓ إنهاء الترتيب" : "تعديل / ترتيب"; }
+    function moveA(i, d) { const j = i + d; if (j < 0 || j >= assets.length) return; [assets[i], assets[j]] = [assets[j], assets[i]]; sv("watch_assets_v1", assets); renderList(); }
+    function tStart(e, i) { if (!listEl.classList.contains("edit")) return; drag = { active: true, s: i, e: i, sy: e.touches[0].clientY }; listEl.children[i]?.classList.add("drag"); e.cancelable && e.preventDefault(); }
+    document.addEventListener("touchmove", e => {
+      if (!drag.active) return; e.cancelable && e.preventDefault();
+      const dy = e.touches[0].clientY - drag.sy, rows = [...listEl.children], h = (rows[drag.s]?.getBoundingClientRect().height || 56) + 6;
+      let b = drag.s; rows.forEach((r, i) => { const rect = r.getBoundingClientRect(); if (e.touches[0].clientY > rect.top + rect.height / 2) b = i; });
+      drag.e = b;
+      rows.forEach((r, i) => {
+        if (i === drag.s) return r.style.transform = `translateY(${dy}px) scale(1.015)`;
+        r.style.transform = drag.s < b && i > drag.s && i <= b ? `translateY(${-h}px)` : drag.s > b && i >= b && i < drag.s ? `translateY(${h}px)` : "";
+      });
+    }, { passive: false });
+    document.addEventListener("touchend", () => {
+      if (!drag.active) return; const { s, e } = drag; drag.active = false;
+      if (s !== e && s >= 0 && e >= 0) { const [m] = assets.splice(s, 1); assets.splice(e, 0, m); sv("watch_assets_v1", assets); }
+      renderList();
     });
 
-    const WEEKDAY_MAP = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
-
-    function getEtWallTime(nowDate) {
-      const parts = ET_PARTS_FMT.formatToParts(nowDate);
-      const map = {};
-      parts.forEach(p => { map[p.type] = p.value; });
-      return {
-        day: WEEKDAY_MAP[map.weekday] ?? 0,
-        year: parseInt(map.year, 10),
-        month: parseInt(map.month, 10),
-        date: parseInt(map.day, 10),
-        hour: parseInt(map.hour, 10) % 24,
-        minute: parseInt(map.minute, 10),
-        second: parseInt(map.second, 10)
-      };
-    }
-
-    function getCurrentEtSessionCode(nowMs = Date.now()) {
-      const et = getEtWallTime(new Date(nowMs));
-      const secOfDay = et.hour * 3600 + et.minute * 60 + et.second;
-      const todayKey = formatDateKey(et.year, et.month, et.date);
-      const dow = et.day;
-      const ev = getMarketEventForDate(todayKey);
-
-      if (dow === 6) return "C";
-
-      if (dow === 0) {
-        return secOfDay >= 20 * 3600 ? "O" : "C";
-      }
-
-      if (ev && ev.type === "CLOSED") {
-        return "C";
-      }
-
-      const isEarlyClose = ev && ev.type === "EARLY_CLOSE";
-      const closeSec = isEarlyClose && ev.earlyCloseSec ? ev.earlyCloseSec : 16 * 3600;
-      const postEndSec = isEarlyClose && ev.postCloseSec ? ev.postCloseSec : 20 * 3600;
-
-      if (secOfDay < 4 * 3600) return "O";
-      if (secOfDay < 9 * 3600 + 30 * 60) return "P";
-      if (secOfDay < closeSec) return "R";
-      if (secOfDay < postEndSec) return "A";
-      if (dow === 5) return "C";
-      return "O";
-    }
-
-    function getNextSessionInfo(nowMs) {
-      const et = getEtWallTime(new Date(nowMs));
-      const secOfDay = et.hour * 3600 + et.minute * 60 + et.second;
-      const todayKey = formatDateKey(et.year, et.month, et.date);
-      const currentCode = getCurrentEtSessionCode(nowMs);
-
-      for (let offset = 0; offset <= 10; offset++) {
-        const dk = addDaysToDateKey(todayKey, offset);
-        const dow = getDayOfWeekFromKey(dk);
-        const ev = getMarketEventForDate(dk);
-        const isClosedWeekday = dow >= 1 && dow <= 5 && ev && ev.type === "CLOSED";
-        const isEarlyClose = dow >= 1 && dow <= 5 && ev && ev.type === "EARLY_CLOSE";
-        const closeSec = isEarlyClose && ev.earlyCloseSec ? ev.earlyCloseSec : 16 * 3600;
-        const postEndSec = isEarlyClose && ev.postCloseSec ? ev.postCloseSec : 20 * 3600;
-
-        if (dow >= 1 && dow <= 4 && !isClosedWeekday) {
-          const candidates = [
-            { code: "P", sec: 4 * 3600 },
-            { code: "R", sec: 9 * 3600 + 30 * 60 },
-            { code: "A", sec: closeSec },
-            { code: "O", sec: 20 * 3600 }
-          ];
-          for (const c of candidates) {
-            const totalOffsetSec = offset * 86400 + (c.sec - secOfDay);
-            if (totalOffsetSec > 0) {
-              return { currentCode, nextCode: c.code, diffSec: totalOffsetSec };
-            }
-          }
-        } else if (dow === 5 && !isClosedWeekday) {
-          const candidates = [
-            { code: "P", sec: 4 * 3600 },
-            { code: "R", sec: 9 * 3600 + 30 * 60 },
-            { code: "A", sec: closeSec }
-          ];
-          for (const c of candidates) {
-            const totalOffsetSec = offset * 86400 + (c.sec - secOfDay);
-            if (totalOffsetSec > 0) {
-              return { currentCode, nextCode: c.code, diffSec: totalOffsetSec };
-            }
-          }
-        } else if (dow === 0) {
-          const totalOffsetSec = offset * 86400 + (20 * 3600 - secOfDay);
-          if (totalOffsetSec > 0) {
-            return { currentCode, nextCode: "O", diffSec: totalOffsetSec };
-          }
-        }
-      }
-
-      return { currentCode, nextCode: "P", diffSec: 86400 };
-    }
-
-    function formatCountdown(totalSec) {
-      const days = Math.floor(totalSec / 86400);
-      const rem = totalSec % 86400;
-      const hrs = Math.floor(rem / 3600);
-      const mins = Math.floor((rem % 3600) / 60);
-      const secs = rem % 60;
-      const hh = String(hrs).padStart(2, "0");
-      const mm = String(mins).padStart(2, "0");
-      const ss = String(secs).padStart(2, "0");
-      return days > 0 ? `${days}d ${hh}:${mm}:${ss}` : `${hh}:${mm}:${ss}`;
-    }
-
-    function updateNextSessionTimer() {
-      const box = document.getElementById("nextSessionTimer");
-      const curIconEl = document.getElementById("curSessIcon");
-      const curLblEl = document.getElementById("curSessLabel");
-      const nextLblEl = document.getElementById("nextSessLabel");
-      const cdEl = document.getElementById("nextSessCountdown");
-      if (!box || !curIconEl || !curLblEl || !nextLblEl || !cdEl) return;
-
-      const { currentCode, nextCode, diffSec } = getNextSessionInfo(Date.now());
-      const curMeta = getSessionMeta(currentCode);
-      const nextMeta = getSessionMeta(nextCode);
-
-      box.className = `session-timer ${curMeta.cls}`;
-      curIconEl.innerHTML = curMeta.svg;
-      curLblEl.textContent = curMeta.label;
-      nextLblEl.textContent = nextMeta.label;
-      cdEl.textContent = formatCountdown(diffSec);
-
-      if (sessionMapOpen) {
-        renderSessionMapModal();
-      }
-    }
-
-    function getLocalDaySegments(localYear, localMonthIndex, localDay) {
-      const dayStartMs = new Date(localYear, localMonthIndex, localDay, 0, 0, 0, 0).getTime();
-      const daySpanSec = 86400;
-      const stepSec = 300;
-      const raw = [];
-      for (let s = 0; s < daySpanSec; s += stepSec) {
-        const sampleMs = dayStartMs + (s + stepSec / 2) * 1000;
-        const code = getCurrentEtSessionCode(sampleMs);
-        const clsMap = { "O": "c-night", "P": "c-pre", "R": "c-open", "A": "c-post", "C": "" };
-        const cls = clsMap[code] || "";
-        if (raw.length && raw[raw.length - 1].cls === cls) {
-          raw[raw.length - 1].endSec = s + stepSec;
-        } else {
-          raw.push({ cls, startSec: s, endSec: s + stepSec });
-        }
-      }
-      return raw.filter(seg => seg.cls !== "");
-    }
-
-    function renderSessionMapModal() {
-      const now = new Date();
-      const { currentCode, nextCode, diffSec } = getNextSessionInfo(now.getTime());
-      const curMeta = getSessionMeta(currentCode);
-      const nextMeta = getSessionMeta(nextCode);
-      const et = getEtWallTime(now);
-      const todayKey = formatDateKey(et.year, et.month, et.date);
-
-      const titleEl = document.getElementById("smapTitle");
-      const rangeEl = document.getElementById("smapLocalRange");
-      const nextLineEl = document.getElementById("smapNextLine");
-      const chartEl = document.getElementById("smapChartContainer");
-      const noteEl = document.getElementById("smapCalendarNote");
-      if (!titleEl || !rangeEl || !nextLineEl || !chartEl || !noteEl) return;
-
-      titleEl.innerHTML = `<span style="color:var(--${currentCode === "R" ? "green" : "accent"})">${curMeta.svg}</span><span>${curMeta.label}</span>`;
-      rangeEl.textContent = getSessionLocalRangeText(todayKey, currentCode);
-      nextLineEl.innerHTML = `Next: <strong>${nextMeta.label}</strong> in <strong>${formatCountdown(diffSec)}</strong>`;
-
-      const localDow = now.getDay();
-      const diffToMon = localDow === 0 ? -6 : 1 - localDow;
-      const mondayDate = new Date(now.getFullYear(), now.getMonth(), now.getDate() + diffToMon);
-      const dayNames = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
-
-      const nowSecInLocalDay = now.getHours() * 3600 + now.getMinutes() * 60 + now.getSeconds();
-      const nowPct = Math.min(100, Math.max(0, (nowSecInLocalDay / 86400) * 100));
-      const localTimeStr = `${pad2(now.getHours())}:${pad2(now.getMinutes())}`;
-
-      const tickHours = [0, 6, 12, 18, 23];
-      const ticksHtml = tickHours.map(h => `<span>${pad2(h)}:00</span>`).join("");
-
-      let rowsHtml = "";
-      for (let i = 0; i < 7; i++) {
-        const dObj = new Date(mondayDate.getFullYear(), mondayDate.getMonth(), mondayDate.getDate() + i);
-        const isToday =
-          dObj.getFullYear() === now.getFullYear() &&
-          dObj.getMonth() === now.getMonth() &&
-          dObj.getDate() === now.getDate();
-
-        const segs = getLocalDaySegments(dObj.getFullYear(), dObj.getMonth(), dObj.getDate());
-        const segsHtml = segs.map(seg => {
-          const leftPct = (seg.startSec / 86400) * 100;
-          const widthPct = ((seg.endSec - seg.startSec) / 86400) * 100;
-          return `<div class="smap-seg ${seg.cls}" style="left:${leftPct.toFixed(2)}%; width:${widthPct.toFixed(2)}%;"></div>`;
-        }).join("");
-
-        rowsHtml += `
-          <div class="smap-day-row ${isToday ? "is-today" : ""}">
-            <span class="smap-day-lbl">${dayNames[i]}</span>
-            <div class="smap-track">${segsHtml}</div>
+    function renderList() {
+      const sc = sessCode();
+      listEl.innerHTML = assets.map((a, i) => {
+        const k = `${a.type}:${a.sym}`, d = mkt[k] || {}, p = parseFloat(d.price || 0), chg = parseFloat(d.chg || 0),
+              bCls = chg > 0 ? "up" : chg < 0 ? "down" : "", sgn = chg > 0 ? "+" : "", r = calcPnl(k, p),
+              hasAl = alerts.some(x => x.assetKey === k && !x.triggered),
+              tag = a.type === "STOCK" ? `<span class="tag s-tag ${S_META[sc].c}">${S_META[sc].ic}<span>${S_META[sc].l}</span></span>` : `<span class="tag ${a.type}">${a.type === "CRYPTO" ? "24H Spot" : a.type === "PERP" ? "24H Perp" : "INDEX"}</span>`,
+              sub = a.type === "STOCK" ? (d.bid && d.ask ? `Bid $${fmtN(d.bid)} / Ask $${fmtN(d.ask)}` : "Binance Stocks") : a.type === "INDEX" ? (IDX_META[normIdx(a.sym)]?.n || "Market Index") : a.type === "PERP" ? "Binance Perpetual" : "Binance Spot",
+              prev = (a.type === "STOCK" || a.type === "INDEX") && d.pc ? `Prev: ${fmtP(a.type, d.pc)}` : "",
+              vol = (a.type === "CRYPTO" || a.type === "PERP") && fmtV(d.vol) ? `Vol: $${fmtV(d.vol)}` : "";
+        return `<div class="item ${hasAl ? "alerted" : ""}" id="row-${k}" onpointerdown="pDown(event,${i})" onpointermove="pMove(event)" onpointerup="pUp()" onpointercancel="clrLp()" oncontextmenu="if(!listEl.classList.contains('edit')){event.preventDefault();openIns(${i},'below');}">
+          <div class="sym-w">
+            <div class="handle" ontouchstart="tStart(event,${i})">⋮⋮</div>
+            <div class="ed-c"><button class="mv" onclick="moveA(${i},-1)" ${i===0?"disabled":""}>▲</button><button class="mv" onclick="moveA(${i},1)" ${i===assets.length-1?"disabled":""}>▼</button></div>
+            <button class="del" onclick="removeAsset('${a.sym}','${a.type}')">حذف</button>
+            <div><div class="sym" onclick="openTv('${a.sym}','${a.type}')">${a.sym} ${tag} ${hasAl ? `<span class="tag bell">🔔</span>` : ""}</div><div class="sub" id="sub-${k}">${sub}</div><div class="pos-s" id="pnl-${k}">${r ? pnlHtml(r) : ""}</div></div>
           </div>
-        `;
-      }
-
-      chartEl.innerHTML = `
-        <div class="smap-ticks">${ticksHtml}</div>
-        <div class="smap-grid-area">
-          <div class="smap-now-line" style="left: calc(38px + (100% - 38px) * ${(nowPct / 100).toFixed(4)});">
-            <span class="smap-now-badge">${localTimeStr}</span>
-          </div>
-          ${rowsHtml}
-        </div>
-      `;
-
-      const evToday = getMarketEventForDate(todayKey);
-      if (evToday && evToday.type === "EARLY_CLOSE") {
-        const closeLoc = convertEtSecToLocalTimeStr(todayKey, evToday.earlyCloseSec || 13 * 3600);
-        const postEndLoc = evToday.postCloseSec ? convertEtSecToLocalTimeStr(todayKey, evToday.postCloseSec) : null;
-        noteEl.innerHTML = `تنبيه اليوم (${todayKey}): <strong>${evToday.name}</strong> — إغلاق الجلسة الرئيسية عند <strong>${closeLoc}</strong> بتوقيتك المحلي${postEndLoc ? `، ونهاية Post-Mkt عند <strong>${postEndLoc}</strong>` : ""}.`;
-      } else if (evToday && evToday.type === "CLOSED") {
-        noteEl.innerHTML = `تنبيه اليوم (${todayKey}): عطلة سوق الأسهم الأمريكية (<strong>${evToday.name}</strong>).`;
-      } else {
-        noteEl.innerHTML = `جميع الأوقات معروضة بتوقيتك المحلي (<strong>${getLocalTimezoneLabel()}</strong>) مع احتساب العطل والإغلاق المبكر تلقائياً.`;
-      }
+          <div class="p-col"><div class="price" id="p-${k}">${fmtP(a.type, p)}</div><div class="prev" id="prev-${k}">${prev}</div><div class="vol" id="vol-${k}">${vol}</div></div>
+          <div class="c-col"><div class="badge ${bCls}" id="b-${k}">${p ? sgn + chg.toFixed(2) + "%" : "0.00%"}</div></div></div>`;
+      }).join("");
+    }
+    function updRow(k, oldP) {
+      const d = mkt[k], pEl = document.getElementById("p-" + k); if (!d || !pEl) return;
+      const t = k.split(":")[0], p = parseFloat(d.price);
+      if (p) { pEl.textContent = fmtP(t, p); checkAlerts(k, p); const pnlEl = document.getElementById("pnl-" + k); if (pnlEl) { const r = calcPnl(k, p); pnlEl.innerHTML = r ? pnlHtml(r) : ""; } updTotPnl(); }
+      if (d.pc) document.getElementById("prev-" + k).textContent = `Prev: ${fmtP(t, d.pc)}`;
+      if (t !== "STOCK" && t !== "INDEX") document.getElementById("vol-" + k).textContent = fmtV(d.vol) ? `Vol: $${fmtV(d.vol)}` : "";
+      if (t === "STOCK" && d.bid && d.ask) document.getElementById("sub-" + k).textContent = `Bid $${fmtN(d.bid)} / Ask $${fmtN(d.ask)}`;
+      if (d.chg !== undefined && !isNaN(+d.chg)) { const c = +d.chg, b = document.getElementById("b-" + k); b.className = "badge " + (c > 0 ? "up" : c < 0 ? "down" : ""); b.textContent = (c > 0 ? "+" : "") + c.toFixed(2) + "%"; }
+      if (oldP && p && p !== +oldP) { const row = document.getElementById("row-" + k), cls = p > +oldP ? "f-up" : "f-dn"; row?.classList.add(cls); setTimeout(() => row?.classList.remove(cls), 280); }
+    }
+    function setMktVal(k, patch) { const old = mkt[k]?.price; mkt[k] = { ...mkt[k], ...patch }; updRow(k, old); saveCache(); }
+    function updFoot() {
+      const hS = assets.some(a => a.type === "STOCK"), hC = assets.some(a => a.type === "CRYPTO"), hP = assets.some(a => a.type === "PERP"), hI = assets.some(a => a.type === "INDEX");
+      const ok = (!hS || wsEq?.readyState === 1) && (!hC || wsCr?.readyState === 1) && (!hP || wsPr?.readyState === 1) && (!hI || idxOk);
+      dot.classList.toggle("live", ok); foot.textContent = ok ? "متصل لحظياً ببث Binance + المؤشرات" : "جاري مزامنة الاتصالات...";
     }
 
-    function formatNum(num) {
-      const n = parseFloat(num);
-      if (isNaN(n)) return "---";
-      if (Math.abs(n) >= 1000) return n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-      return Math.abs(n) < 10 ? n.toFixed(3) : n.toFixed(2);
-    }
-
-    function formatVolume(vol) {
-      const v = parseFloat(vol);
-      if (isNaN(v) || v <= 0) return "";
-      if (v >= 1e9) return (v / 1e9).toFixed(2) + "B";
-      if (v >= 1e6) return (v / 1e6).toFixed(2) + "M";
-      if (v >= 1e3) return (v / 1e3).toFixed(1) + "K";
-      return v.toFixed(0);
-    }
-
-    function formatAssetPrice(type, price) {
-      if (!price) return "---";
-      return type === "INDEX" ? formatNum(price) : "$" + formatNum(price);
-    }
-
-    function renderList(activeDragIdx = -1) {
-      listEl.innerHTML = "";
-      const liveStockSession = getCurrentEtSessionCode(Date.now());
-
-      assets.forEach((asset, idx) => {
-        const key = `${asset.type}:${asset.sym}`;
-        const d = marketData[key] || {};
-        const price = parseFloat(d.price || 0);
-        const chg = d.chg !== undefined ? parseFloat(d.chg) : 0;
-        const isUp = chg > 0;
-        const isDown = chg < 0;
-        const badgeClass = isUp ? "up" : (isDown ? "down" : "");
-        const sign = isUp ? "+" : "";
-        const activeAlert = hasActiveAlert(key);
-        const pnl = calcAssetPnl(key, price);
-
-        let extraTag = "";
-        let subText = "";
-        if (asset.type === "STOCK") {
-          extraTag = renderSessionTagHtml(key, liveStockSession);
-          subText = d.bid && d.ask ? `Bid $${formatNum(d.bid)} / Ask $${formatNum(d.ask)}` : "Binance Stocks";
-        } else if (asset.type === "INDEX") {
-          extraTag = `<span class="tag index-tag">INDEX</span>`;
-          subText = getIndexSubtitle(asset.sym);
-        } else if (asset.type === "PERP") {
-          extraTag = `<span class="tag perp-tag">24H Perp</span>`;
-          subText = "Binance Perpetual";
-        } else {
-          extraTag = `<span class="tag crypto-tag">24H Spot</span>`;
-          subText = "Binance Spot";
-        }
-
-        const bellBadge = activeAlert ? `<span class="tag bell-tag">🔔</span>` : "";
-
-        const prevText = (asset.type === "STOCK" || asset.type === "INDEX") && d.pc
-          ? `Prev: ${asset.type === "INDEX" ? "" : "$"}${formatNum(d.pc)}`
-          : "";
-
-        const volFormatted = (asset.type === "CRYPTO" || asset.type === "PERP") ? formatVolume(d.vol) : "";
-        const volText = volFormatted ? `Vol: $${volFormatted}` : "";
-
-        const row = document.createElement("div");
-        row.className = `item ${activeAlert ? "has-alert" : ""} ${idx === activeDragIdx ? "dragging" : ""}`;
-        row.id = `row-${key}`;
-        row.dataset.index = idx;
-        row.onpointerdown = (e) => handleRowPointerDown(e, idx);
-        row.onpointermove = (e) => handleRowPointerMove(e);
-        row.onpointerup = () => handleRowPointerUp();
-        row.onpointercancel = () => clearLongPressTimer();
-        row.oncontextmenu = (e) => {
-          if (!listEl.classList.contains("edit-mode")) {
-            e.preventDefault();
-            openInsertModalForIndex(idx, "below");
-          }
-        };
-
-        row.innerHTML = `
-          <div class="sym-wrap">
-            <div class="drag-handle" ontouchstart="startTouchDrag(event, ${idx})" title="اسحب للتحريك">⋮⋮</div>
-            <div class="edit-controls">
-              <button class="move-btn" onclick="moveAsset(${idx}, -1)" ${idx === 0 ? "disabled" : ""}>▲</button>
-              <button class="move-btn" onclick="moveAsset(${idx}, 1)" ${idx === assets.length - 1 ? "disabled" : ""}>▼</button>
-            </div>
-            <button class="del-btn" onclick="removeAsset('${asset.sym}', '${asset.type}')">حذف</button>
-            <div>
-              <div class="sym">
-                <span class="sym-click" onclick="openTvModal('${asset.sym}', '${asset.type}')">${asset.sym}</span>
-                ${extraTag}
-                ${bellBadge}
-              </div>
-              <div class="sub" id="sub-${key}">${subText}</div>
-              <div class="pos-sub" id="pnl-${key}">${pnl ? formatPnlHtml(pnl) : ""}</div>
-            </div>
-          </div>
-          <div class="price-col">
-            <div class="price" id="price-${key}">${formatAssetPrice(asset.type, price)}</div>
-            <div class="prev" id="prev-${key}">${prevText}</div>
-            <div class="vol-sub" id="vol-${key}">${volText}</div>
-          </div>
-          <div class="chg-col">
-            <div class="badge ${badgeClass}" id="badge-${key}">
-              ${price ? sign + chg.toFixed(2) + "%" : "0.00%"}
-            </div>
-          </div>
-        `;
-        listEl.appendChild(row);
-        if (idx === activeDragIdx) {
-          dragState.rowEl = row;
-        }
-      });
-    }
-
-    function updateRowUI(key, oldPrice) {
-      const d = marketData[key];
-      if (!d) return;
-
-      const priceEl = document.getElementById(`price-${key}`);
-      const badgeEl = document.getElementById(`badge-${key}`);
-      const prevEl = document.getElementById(`prev-${key}`);
-      const volEl = document.getElementById(`vol-${key}`);
-      const subEl = document.getElementById(`sub-${key}`);
-      const tagEl = document.getElementById(`tag-${key}`);
-      const pnlEl = document.getElementById(`pnl-${key}`);
-      const rowEl = document.getElementById(`row-${key}`);
-      if (!priceEl) return;
-
-      const isStock = key.startsWith("STOCK:");
-      const isIndex = key.startsWith("INDEX:");
-      const price = parseFloat(d.price);
-      if (price) {
-        priceEl.textContent = (isIndex ? "" : "$") + formatNum(price);
-        checkAlerts(key, price);
-        if (pnlEl) {
-          const pnl = calcAssetPnl(key, price);
-          pnlEl.innerHTML = pnl ? formatPnlHtml(pnl) : "";
-        }
-        updateTotalPnl();
-      }
-
-      if (d.pc && prevEl) prevEl.textContent = `Prev: ${isIndex ? "" : "$"}${formatNum(d.pc)}`;
-      if (volEl) {
-        const volFormatted = (!isStock && !isIndex) ? formatVolume(d.vol) : "";
-        volEl.textContent = volFormatted ? `Vol: $${volFormatted}` : "";
-      }
-      if (isStock && d.bid && d.ask && subEl) subEl.textContent = `Bid $${formatNum(d.bid)} / Ask $${formatNum(d.ask)}`;
-
-      if (isStock && tagEl) {
-        const m = getSessionMeta(getCurrentEtSessionCode(Date.now()));
-        tagEl.className = `tag ${m.cls}`;
-        tagEl.innerHTML = `${m.svg}<span>${m.label}</span>`;
-      }
-
-      if (badgeEl && d.chg !== undefined && !isNaN(parseFloat(d.chg))) {
-        const chg = parseFloat(d.chg);
-        const isUp = chg > 0;
-        const isDown = chg < 0;
-        badgeEl.className = "badge " + (isUp ? "up" : (isDown ? "down" : ""));
-        badgeEl.textContent = (isUp ? "+" : "") + chg.toFixed(2) + "%";
-      }
-
-      if (oldPrice && price && price !== parseFloat(oldPrice) && rowEl) {
-        const cls = price > parseFloat(oldPrice) ? "flash-up" : "flash-down";
-        rowEl.classList.add(cls);
-        setTimeout(() => rowEl.classList.remove(cls), 280);
-      }
-    }
-
-    function updateStatus() {
-      const hasStocks = assets.some(a => a.type === "STOCK");
-      const hasCrypto = assets.some(a => a.type === "CRYPTO");
-      const hasPerp = assets.some(a => a.type === "PERP");
-      const hasIndex = assets.some(a => a.type === "INDEX");
-
-      const eqOk = !hasStocks || (eqSocket && eqSocket.readyState === WebSocket.OPEN);
-      const crOk = !hasCrypto || (cryptoSocket && cryptoSocket.readyState === WebSocket.OPEN);
-      const prOk = !hasPerp || (perpSocket && perpSocket.readyState === WebSocket.OPEN);
-      const ixOk = !hasIndex || indexLiveOk;
-
-      if (eqOk && crOk && prOk && ixOk) {
-        dotEl.classList.add("live");
-        statusText.textContent = hasIndex ? "متصل لحظياً ببث Binance + المؤشرات" : "متصل لحظياً ببث Binance";
-      } else if (eqOk && crOk && prOk) {
-        dotEl.classList.add("live");
-        statusText.textContent = "متصل ببث Binance (جاري تحديث المؤشرات...)";
-      } else {
-        dotEl.classList.remove("live");
-        statusText.textContent = "جاري مزامنة الاتصالات...";
-      }
-    }
-
-    async function fetchSingleYahooIndex(indexAsset) {
-      const ySym = getYahooIndexTicker(indexAsset.sym);
-      const url = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(ySym)}?interval=1m&range=1d`;
-      try {
-        const res = await fetch(url);
-        if (!res.ok) return false;
-        const json = await res.json();
-        const meta = json?.chart?.result?.[0]?.meta;
-        if (!meta || !meta.regularMarketPrice) return false;
-
-        const key = `INDEX:${indexAsset.sym}`;
-        const prevPrice = marketData[key]?.price;
-        const price = parseFloat(meta.regularMarketPrice);
-        const pc = parseFloat(meta.chartPreviousClose || meta.previousClose || marketData[key]?.pc || 0);
-        const chg = (price && pc) ? ((price - pc) / pc) * 100 : (marketData[key]?.chg ?? 0);
-
-        marketData[key] = { ...marketData[key], price, pc, chg };
-        updateRowUI(key, prevPrice);
-        return true;
-      } catch (e) {
-        return false;
-      }
-    }
-
-    async function fetchAllIndices() {
-      const indexAssets = assets.filter(a => a.type === "INDEX");
-      if (!indexAssets.length) {
-        indexLiveOk = true;
-        updateStatus();
-        return;
-      }
-
-      const results = await Promise.all(indexAssets.map(a => fetchSingleYahooIndex(a)));
-      indexLiveOk = results.some(Boolean);
-      if (indexLiveOk) {
-        scheduleSaveMarketCache();
-      }
-      updateStatus();
-    }
-
-    function startIndexPolling() {
-      clearInterval(indexPollTimer);
-      const indexAssets = assets.filter(a => a.type === "INDEX");
-      if (!indexAssets.length) {
-        indexLiveOk = true;
-        updateStatus();
-        return;
-      }
-      fetchAllIndices();
-      indexPollTimer = setInterval(fetchAllIndices, 5000);
-    }
-
-    function connectEquity() {
-      if (eqSocket) eqSocket.close();
-      clearTimeout(eqTimer);
-      const stockSyms = assets.filter(a => a.type === "STOCK").map(a => a.sym);
-      if (!stockSyms.length) return updateStatus();
-
-      eqSocket = new WebSocket("wss://nbstream.binance.com/equity/stream");
-      eqSocket.onopen = () => {
-        updateStatus();
-        eqSocket.send(JSON.stringify({
-          method: "SUBSCRIBE",
-          params: ["price", ...stockSyms.map(s => `${s}@quote`)],
-          id: 1
-        }));
+    function connectEq() {
+      wsEq?.close(); clearTimeout(tEq); const syms = assets.filter(a => a.type === "STOCK").map(a => a.sym); if (!syms.length) return updFoot();
+      wsEq = new WebSocket("wss://nbstream.binance.com/equity/stream");
+      wsEq.onopen = () => { updFoot(); wsEq.send(JSON.stringify({ method: "SUBSCRIBE", params: ["price", ...syms.map(s => s + "@quote")], id: 1 })); };
+      wsEq.onmessage = ev => {
+        const d = JSON.parse(ev.data).data || JSON.parse(ev.data);
+        if (d.e === "price" && Array.isArray(d.rates)) d.rates.forEach(it => { if (!syms.includes(it.s)) return; const k = "STOCK:" + it.s, pc = it.pc || it.lrc || mkt[k]?.pc, p = it.p || mkt[k]?.price; setMktVal(k, { price: p, pc, chg: p && pc ? ((+p - +pc) / +pc) * 100 : mkt[k]?.chg }); });
+        if (d.s && syms.includes(d.s)) { const k = "STOCK:" + d.s, bid = d.bp || mkt[k]?.bid, ask = d.ap || mkt[k]?.ask, p = d.p || (bid && ask ? (+bid + +ask) / 2 : mkt[k]?.price), pc = d.pc || d.lrc || mkt[k]?.pc; setMktVal(k, { price: p, pc, bid, ask, chg: p && pc ? ((+p - +pc) / +pc) * 100 : mkt[k]?.chg }); }
       };
-      eqSocket.onmessage = (event) => {
-        const payload = JSON.parse(event.data);
-        const data = payload.data || payload;
-
-        if (data.e === "price" && Array.isArray(data.rates)) {
-          data.rates.forEach(item => {
-            if (!stockSyms.includes(item.s)) return;
-            const key = `STOCK:${item.s}`;
-            const prevPrice = marketData[key]?.price;
-            const pc = item.pc || item.lrc || marketData[key]?.pc;
-            const bid = marketData[key]?.bid;
-            const ask = marketData[key]?.ask;
-            const p = item.p || ((bid && ask) ? ((parseFloat(bid) + parseFloat(ask)) / 2) : prevPrice);
-            const chg = (p && pc) ? ((parseFloat(p) - parseFloat(pc)) / parseFloat(pc)) * 100 : marketData[key]?.chg;
-            marketData[key] = { ...marketData[key], price: p, pc, chg };
-            updateRowUI(key, prevPrice);
-          });
-          scheduleSaveMarketCache();
-        }
-
-        if (data.s && (data.bp || data.ap || data.p || data.pc || data.lrc)) {
-          if (!stockSyms.includes(data.s)) return;
-          const key = `STOCK:${data.s}`;
-          const prevPrice = marketData[key]?.price;
-          const bid = data.bp || marketData[key]?.bid;
-          const ask = data.ap || marketData[key]?.ask;
-          const mid = (bid && ask) ? ((parseFloat(bid) + parseFloat(ask)) / 2) : null;
-          const p = data.p || mid || prevPrice;
-          const pc = data.pc || data.lrc || marketData[key]?.pc;
-          const chg = (p && pc) ? ((parseFloat(p) - parseFloat(pc)) / parseFloat(pc)) * 100 : marketData[key]?.chg;
-          marketData[key] = { ...marketData[key], price: p, pc, bid, ask, chg };
-          updateRowUI(key, prevPrice);
-          scheduleSaveMarketCache();
-        }
-      };
-      eqSocket.onclose = () => {
-        updateStatus();
-        eqTimer = setTimeout(connectEquity, 2500);
-      };
+      wsEq.onclose = () => { updFoot(); tEq = setTimeout(connectEq, 2500); };
     }
-
-    function connectCrypto() {
-      if (cryptoSocket) cryptoSocket.close();
-      clearTimeout(cryptoTimer);
-      const cryptoSyms = assets.filter(a => a.type === "CRYPTO").map(a => a.sym.toLowerCase());
-      if (!cryptoSyms.length) return updateStatus();
-
-      const streams = cryptoSyms.map(s => `${s}@miniTicker`).join("/");
-      cryptoSocket = new WebSocket(`wss://stream.binance.com:9443/stream?streams=${streams}`);
-
-      cryptoSocket.onopen = () => updateStatus();
-      cryptoSocket.onmessage = (event) => {
-        const msg = JSON.parse(event.data);
-        const d = msg.data;
-        if (!d || !d.s) return;
-        const key = `CRYPTO:${d.s}`;
-        const prevPrice = marketData[key]?.price;
-        const closePrice = parseFloat(d.c);
-        const openPrice = parseFloat(d.o);
-        const vol = parseFloat(d.q) || parseFloat(d.v) || marketData[key]?.vol;
-        const chg = openPrice ? ((closePrice - openPrice) / openPrice) * 100 : 0;
-        marketData[key] = { ...marketData[key], price: closePrice, vol, chg };
-        updateRowUI(key, prevPrice);
-        scheduleSaveMarketCache();
-      };
-      cryptoSocket.onclose = () => {
-        updateStatus();
-        cryptoTimer = setTimeout(connectCrypto, 2500);
-      };
+    function connectCr() {
+      wsCr?.close(); clearTimeout(tCr); const syms = assets.filter(a => a.type === "CRYPTO").map(a => a.sym.toLowerCase()); if (!syms.length) return updFoot();
+      wsCr = new WebSocket("wss://stream.binance.com:9443/stream?streams=" + syms.map(s => s + "@miniTicker").join("/"));
+      wsCr.onopen = updFoot;
+      wsCr.onmessage = ev => { const d = JSON.parse(ev.data).data; if (!d?.s) return; const c = +d.c, o = +d.o; setMktVal("CRYPTO:" + d.s, { price: c, vol: +d.q || +d.v, chg: o ? ((c - o) / o) * 100 : 0 }); };
+      wsCr.onclose = () => { updFoot(); tCr = setTimeout(connectCr, 2500); };
     }
-
-    async function fetchPerpSnapshot(perpSyms) {
-      try {
-        const res = await fetch("https://fapi.binance.com/fapi/v1/ticker/24hr");
-        if (!res.ok) return;
-        const allTickers = await res.json();
-        const wanted = new Set(perpSyms.map(s => s.toUpperCase()));
-
-        allTickers.forEach(item => {
-          if (!wanted.has(item.symbol)) return;
-          const key = `PERP:${item.symbol}`;
-          const prevPrice = marketData[key]?.price;
-          const closePrice = parseFloat(item.lastPrice);
-          const chg = parseFloat(item.priceChangePercent);
-          const vol = parseFloat(item.quoteVolume) || parseFloat(item.volume) || marketData[key]?.vol;
-          if (!isNaN(closePrice)) {
-            marketData[key] = {
-              ...marketData[key],
-              price: closePrice,
-              vol,
-              chg: !isNaN(chg) ? chg : (marketData[key]?.chg ?? 0)
-            };
-            updateRowUI(key, prevPrice);
-          }
-        });
-        scheduleSaveMarketCache();
-      } catch (e) {}
+    function connectPr() {
+      if (wsPr) { wsPr.onclose = null; wsPr.close(); } clearTimeout(tPr);
+      const syms = assets.filter(a => a.type === "PERP").map(a => a.sym.toUpperCase()); if (!syms.length) return updFoot();
+      fetch("https://fapi.binance.com/fapi/v1/ticker/24hr").then(r => r.ok ? r.json() : []).then(list => list.forEach(it => { if (syms.includes(it.symbol)) setMktVal("PERP:" + it.symbol, { price: +it.lastPrice, vol: +it.quoteVolume || +it.volume, chg: +it.priceChangePercent }); })).catch(()=>{});
+      wsPr = new WebSocket("wss://fstream.binance.com/stream?streams=" + syms.map(s => s.toLowerCase() + "@miniTicker").join("/"));
+      wsPr.onopen = updFoot;
+      wsPr.onmessage = ev => { const d = JSON.parse(ev.data).data || JSON.parse(ev.data); if (!d?.s) return; const c = +d.c, o = +d.o; setMktVal("PERP:" + d.s.toUpperCase(), { price: c, vol: +d.q || +d.v, chg: o ? ((c - o) / o) * 100 : 0 }); };
+      wsPr.onclose = () => { updFoot(); tPr = setTimeout(connectPr, 2500); };
     }
-
-    function connectPerp() {
-      if (perpSocket) {
-        perpSocket.onclose = null;
-        perpSocket.close();
-      }
-      clearTimeout(perpTimer);
-      const perpSyms = assets.filter(a => a.type === "PERP").map(a => a.sym.toUpperCase());
-      if (!perpSyms.length) return updateStatus();
-
-      fetchPerpSnapshot(perpSyms);
-
-      const streams = perpSyms.map(s => `${s.toLowerCase()}@miniTicker`).join("/");
-      perpSocket = new WebSocket(`wss://fstream.binance.com/stream?streams=${streams}`);
-
-      perpSocket.onopen = () => updateStatus();
-      perpSocket.onmessage = (event) => {
-        const msg = JSON.parse(event.data);
-        const d = msg.data || msg;
-        if (!d || !d.s) return;
-        const sym = String(d.s).toUpperCase();
-        const key = `PERP:${sym}`;
-        const prevPrice = marketData[key]?.price;
-        const closePrice = parseFloat(d.c);
-        const openPrice = parseFloat(d.o);
-        if (isNaN(closePrice)) return;
-        const vol = parseFloat(d.q) || parseFloat(d.v) || marketData[key]?.vol;
-        const chg = openPrice ? ((closePrice - openPrice) / openPrice) * 100 : (marketData[key]?.chg ?? 0);
-        marketData[key] = { ...marketData[key], price: closePrice, vol, chg };
-        updateRowUI(key, prevPrice);
-        scheduleSaveMarketCache();
-      };
-      perpSocket.onerror = () => {
-        updateStatus();
-      };
-      perpSocket.onclose = () => {
-        updateStatus();
-        perpTimer = setTimeout(connectPerp, 2500);
-      };
+    async function pollIdx() {
+      const list = assets.filter(a => a.type === "INDEX"); if (!list.length) { idxOk = true; return updFoot(); }
+      const res = await Promise.all(list.map(async a => {
+        try {
+          const r = await fetch(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(IDX_META[normIdx(a.sym)]?.y || "^" + normIdx(a.sym))}?interval=1m&range=1d`);
+          const m = (await r.json())?.chart?.result?.[0]?.meta; if (!m?.regularMarketPrice) return false;
+          const p = +m.regularMarketPrice, pc = +(m.chartPreviousClose || m.previousClose || 0);
+          setMktVal("INDEX:" + a.sym, { price: p, pc, chg: p && pc ? ((p - pc) / pc) * 100 : 0 }); return true;
+        } catch(_) { return false; }
+      }));
+      idxOk = res.some(Boolean); updFoot();
     }
+    function startIdx() { clearInterval(idxTimer); pollIdx(); idxTimer = setInterval(pollIdx, 5000); }
 
-    function syncStockSessionTags() {
-      const m = getSessionMeta(getCurrentEtSessionCode(Date.now()));
-      assets.forEach(a => {
-        if (a.type !== "STOCK") return;
-        const tagEl = document.getElementById(`tag-STOCK:${a.sym}`);
-        if (tagEl) {
-          tagEl.className = `tag ${m.cls}`;
-          tagEl.innerHTML = `${m.svg}<span>${m.label}</span>`;
-        }
-      });
-    }
-
-    applyTheme(savedTheme);
-    applyPnlSummaryState();
-    updateSoundButton();
-    populateSelect("posAssetSelect");
-    populateSelect("alertAssetSelect");
-    renderList();
-    renderPositions();
-    renderAlerts();
-    renderAgenda();
-    renderMarketCalendarBanner();
-    updateTotalPnl();
-    updateNextSessionTimer();
-    setInterval(() => {
-      updateNextSessionTimer();
-      syncStockSessionTags();
-    }, 1000);
-    connectEquity();
-    connectCrypto();
-    connectPerp();
-    startIndexPolling();
+    document.documentElement.setAttribute("data-theme", theme);
+    syncBtns(); syncSummary(); renderList(); renderBanner(); updTotPnl(); tickClock();
+    setInterval(tickClock, 1000); reconnectAll();
   </script>
 </body>
 </html>
