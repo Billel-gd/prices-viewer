@@ -350,13 +350,28 @@
       C:{c:"s-C",l:"Mkt Closed",ic:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>`}
     };
 
-    const ld = (k, d) => JSON.parse(localStorage.getItem(k) ?? "null") ?? d;
-    const sv = (k, v) => localStorage.setItem(k, JSON.stringify(v));
+    const ld = (k, d) => {
+      try {
+        const raw = localStorage.getItem(k);
+        return raw ? JSON.parse(raw) : d;
+      } catch (_) {
+        return d;
+      }
+    };
+    const sv = (k, v) => {
+      try { localStorage.setItem(k, JSON.stringify(v)); } catch (_) {}
+    };
 
     let assets = ld("watch_assets_v1", DEF_ASSETS), alerts = ld("watch_alerts_v1", []), positions = ld("watch_positions_v1", {}),
         agenda = ld("watch_agenda_v1", []), theme = ld("watch_theme_v1", "dark"), soundOn = ld("watch_sound_v1", true),
         hideTb = ld("watch_hide_toolbar_v1", false), activeTf = String(ld("watch_active_tf_v1", "15")),
         hideSum = ld("watch_pnl_summary_hidden_v1", false), mkt = ld("watch_market_cache_v1", {});
+
+    if (!Array.isArray(assets) || !assets.length) assets = DEF_ASSETS.slice();
+    if (!Array.isArray(alerts)) alerts = [];
+    if (!positions || typeof positions !== "object") positions = {};
+    if (!Array.isArray(agenda)) agenda = [];
+    if (!mkt || typeof mkt !== "object") mkt = {};
 
     let wsEq, wsCr, wsPr, tEq, tCr, tPr, idxTimer, idxOk = false, audioCtx, curTvSym = "BINANCE:BTCUSDT",
         tvOpen = false, smOpen = false, menuOpen = false, cacheT, insState = { idx: -1, sym: "", pos: "below" },
@@ -370,7 +385,7 @@
     const fmtV = v => { v = parseFloat(v); return isNaN(v)||v<=0?"":v>=1e9?(v/1e9).toFixed(2)+"B":v>=1e6?(v/1e6).toFixed(2)+"M":v>=1e3?(v/1e3).toFixed(1)+"K":v.toFixed(0); };
     const fmtP = (t, p) => !p ? "---" : (t === "INDEX" ? fmtN(p) : "$" + fmtN(p));
     const showToast = msg => { document.getElementById("toastTxt").textContent = msg; toastEl.classList.add("show"); };
-    const saveCache = () => { if (!cacheT) cacheT = setTimeout(() => { cacheT = null; try { sv("watch_market_cache_v1", mkt); } catch(_){} }, 1500); };
+    const saveCache = () => { if (!cacheT) cacheT = setTimeout(() => { cacheT = null; sv("watch_market_cache_v1", mkt); }, 1500); };
 
     function unlockAudio() {
       if (!audioCtx && (window.AudioContext || window.webkitAudioContext)) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
@@ -748,8 +763,11 @@
     function setMktVal(k, patch) { const old = mkt[k]?.price; mkt[k] = { ...mkt[k], ...patch }; updRow(k, old); saveCache(); }
     function updFoot() {
       const hS = assets.some(a => a.type === "STOCK"), hC = assets.some(a => a.type === "CRYPTO"), hP = assets.some(a => a.type === "PERP"), hI = assets.some(a => a.type === "INDEX");
-      const ok = (!hS || wsEq?.readyState === 1) && (!hC || wsCr?.readyState === 1) && (!hP || wsPr?.readyState === 1) && (!hI || idxOk);
-      dot.classList.toggle("live", ok); foot.textContent = ok ? "متصل لحظياً ببث Binance + المؤشرات" : "جاري مزامنة الاتصالات...";
+      const eqLive = hS && wsEq?.readyState === 1, crLive = hC && wsCr?.readyState === 1, prLive = hP && wsPr?.readyState === 1, ixLive = hI && idxOk;
+      const anyLive = eqLive || crLive || prLive || ixLive;
+      const allLive = (!hS || eqLive) && (!hC || crLive) && (!hP || prLive) && (!hI || ixLive);
+      dot.classList.toggle("live", anyLive);
+      foot.textContent = allLive ? "متصل لحظياً ببث Binance + المؤشرات" : anyLive ? "متصل جزئياً (جاري إكمال بقية المصادر...)" : "جاري الاتصال...";
     }
 
     function connectEq() {
