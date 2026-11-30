@@ -160,7 +160,7 @@
       background: var(--bg); border: 1px solid var(--border); color: var(--text);
       padding: 8px 10px; border-radius: 6px; font-size: 13px; outline: none;
     }
-    input { flex: 1; min-width: 100px; direction: ltr; }
+    input { flex: 1; min-width: 90px; direction: ltr; }
     input.rtl-input { direction: rtl; }
     select { cursor: pointer; }
 
@@ -496,7 +496,7 @@
     </div>
 
     <div id="viewPortfolio" style="display:none;">
-      <div style="font-size:12px; color:var(--muted);">اختر الاتجاه (LONG أو SHORT)، سعر الدخول، والكمية لحساب الربح أو الخسارة العائمة تلقائياً:</div>
+      <div style="font-size:12px; color:var(--muted);">أدخل بيانات الصفقة كما هي في بايننس: الاتجاه، سعر الدخول، Margin ($) والرافعة (x) — أو الكمية Qty مباشرة:</div>
       <div class="row-input">
         <select id="posAssetSelect"></select>
         <select id="posSideInput">
@@ -504,7 +504,11 @@
           <option value="SHORT">SHORT (بيع)</option>
         </select>
         <input type="number" step="any" id="posEntryInput" placeholder="Entry Price ($)" />
-        <input type="number" step="any" id="posQtyInput" placeholder="Qty (Shares/Units)" />
+      </div>
+      <div class="row-input">
+        <input type="number" step="any" id="posMarginInput" placeholder="Margin ($) e.g. 1.98" />
+        <input type="number" step="any" id="posLevInput" placeholder="Leverage (x) e.g. 60" />
+        <input type="number" step="any" id="posQtyInput" placeholder="Qty (optional if Margin+Lev)" />
         <button class="btn btn-accent" onclick="savePosition()">حفظ المركز</button>
       </div>
 
@@ -1528,12 +1532,39 @@
       const key = document.getElementById("posAssetSelect").value;
       const side = document.getElementById("posSideInput").value === "SHORT" ? "SHORT" : "LONG";
       const entry = parseFloat(document.getElementById("posEntryInput").value);
-      const qty = parseFloat(document.getElementById("posQtyInput").value);
-      if (!key || isNaN(entry) || entry <= 0 || isNaN(qty) || qty <= 0) return;
+      const marginVal = parseFloat(document.getElementById("posMarginInput").value);
+      const levVal = parseFloat(document.getElementById("posLevInput").value);
+      const rawQty = parseFloat(document.getElementById("posQtyInput").value);
 
-      positions[key] = { entry, qty, side };
+      if (!key || isNaN(entry) || entry <= 0) {
+        showToast("⚠️ يرجى إدخال سعر دخول Entry Price صحيح");
+        return;
+      }
+
+      const hasMarginLev = !isNaN(marginVal) && marginVal > 0 && !isNaN(levVal) && levVal > 0;
+      const hasQty = !isNaN(rawQty) && rawQty > 0;
+
+      if (!hasMarginLev && !hasQty) {
+        showToast("⚠️ أدخل Margin والرافعة Leverage معاً، أو أدخل Qty");
+        return;
+      }
+
+      const leverage = hasMarginLev ? levVal : (!isNaN(levVal) && levVal > 0 ? levVal : 1);
+      const qty = hasMarginLev ? ((marginVal * leverage) / entry) : rawQty;
+      const margin = hasMarginLev ? marginVal : ((qty * entry) / leverage);
+
+      positions[key] = {
+        entry,
+        qty,
+        side,
+        margin,
+        leverage
+      };
+
       localStorage.setItem("watch_positions_v1", JSON.stringify(positions));
       document.getElementById("posEntryInput").value = "";
+      document.getElementById("posMarginInput").value = "";
+      document.getElementById("posLevInput").value = "";
       document.getElementById("posQtyInput").value = "";
       renderPositions();
       renderList();
@@ -1556,19 +1587,35 @@
       const pnlUsd = side === "SHORT"
         ? (pos.entry - price) * pos.qty
         : (price - pos.entry) * pos.qty;
-      const pnlPct = side === "SHORT"
-        ? ((pos.entry - price) / pos.entry) * 100
-        : ((price - pos.entry) / pos.entry) * 100;
-      const costBasis = pos.entry * pos.qty;
-      return { pnlUsd, pnlPct, costBasis, entry: pos.entry, qty: pos.qty, side };
+
+      const hasMargin = pos.margin && pos.margin > 0;
+      const pnlPct = hasMargin
+        ? (pnlUsd / pos.margin) * 100
+        : (side === "SHORT"
+          ? ((pos.entry - price) / pos.entry) * 100
+          : ((price - pos.entry) / pos.entry) * 100);
+
+      const basis = hasMargin ? pos.margin : (pos.entry * pos.qty);
+      return {
+        pnlUsd,
+        pnlPct,
+        costBasis: basis,
+        entry: pos.entry,
+        qty: pos.qty,
+        side,
+        margin: pos.margin || null,
+        leverage: pos.leverage || null,
+        hasMargin
+      };
     }
 
     function formatPnlHtml(pnl) {
       if (!pnl) return "";
       const cls = pnl.pnlUsd > 0 ? "pnl-pos" : (pnl.pnlUsd < 0 ? "pnl-neg" : "pnl-flat");
       const sign = pnl.pnlUsd > 0 ? "+" : "";
-      const sideBadge = `<span class="side-badge ${pnl.side === "SHORT" ? "side-short" : "side-long"}">${pnl.side}</span>`;
-      return `${sideBadge}<span class="${cls}">P&L: ${sign}$${formatNum(pnl.pnlUsd)} (${sign}${pnl.pnlPct.toFixed(2)}%)</span>`;
+      const sideBadge = `<span class="side-badge ${pnl.side === "SHORT" ? "side-short" : "side-long"}">${pnl.side}${pnl.leverage ? " " + pnl.leverage + "x" : ""}</span>`;
+      const pctLabel = pnl.hasMargin ? "ROE" : "";
+      return `${sideBadge}<span class="${cls}">P&L: ${sign}$${formatNum(pnl.pnlUsd)} (${sign}${pnl.pnlPct.toFixed(2)}%${pctLabel ? " " + pctLabel : ""})</span>`;
     }
 
     function renderPositions() {
@@ -1590,13 +1637,19 @@
         const side = pos.side === "SHORT" ? "SHORT" : "LONG";
         const curPrice = marketData[key]?.price;
         const pnl = calcAssetPnl(key, curPrice);
+        const metaParts = [];
+        if (pos.margin) metaParts.push(`Margin: $${formatNum(pos.margin)}`);
+        if (pos.leverage) metaParts.push(`${pos.leverage}x`);
+        metaParts.push(`Qty: ${Number(pos.qty).toFixed(4)}`);
+        metaParts.push(`Entry: $${formatNum(pos.entry)}`);
+
         const row = document.createElement("div");
         row.className = "sub-row";
         row.innerHTML = `
           <div>
             <strong>${sym || key}</strong> <span style="color:var(--muted); font-size:10px;">(${getTypeLabel(type)})</span>
             <span class="side-badge ${side === "SHORT" ? "side-short" : "side-long"}">${side}</span>
-            — Qty: <strong>${pos.qty}</strong> @ <strong>$${formatNum(pos.entry)}</strong>
+            <div style="color:var(--muted); font-size:11px; margin-top:2px;">${metaParts.join(" • ")}</div>
             <div style="margin-top:3px;">${pnl ? formatPnlHtml(pnl) : `<span style="color:var(--muted);">Waiting for live price...</span>`}</div>
           </div>
           <button class="btn btn-sm" style="color:var(--red); border-color:var(--red);" onclick="deletePosition('${key}')">حذف</button>
@@ -1610,7 +1663,7 @@
       if (!totalEl) return;
 
       let totalPnl = 0;
-      let totalCost = 0;
+      let totalBasis = 0;
       let hasAny = false;
 
       Object.keys(positions).forEach(key => {
@@ -1618,7 +1671,7 @@
         if (pnl) {
           hasAny = true;
           totalPnl += pnl.pnlUsd;
-          totalCost += pnl.costBasis;
+          totalBasis += pnl.costBasis;
         }
       });
 
@@ -1628,7 +1681,7 @@
         return;
       }
 
-      const totalPct = totalCost > 0 ? (totalPnl / totalCost) * 100 : 0;
+      const totalPct = totalBasis > 0 ? (totalPnl / totalBasis) * 100 : 0;
       const sign = totalPnl > 0 ? "+" : "";
       totalEl.className = totalPnl > 0 ? "pnl-pos" : (totalPnl < 0 ? "pnl-neg" : "pnl-flat");
       totalEl.textContent = `${sign}$${formatNum(totalPnl)} (${sign}${totalPct.toFixed(2)}%)`;
