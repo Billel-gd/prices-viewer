@@ -205,10 +205,10 @@
     </div>
 
     <div id="v-portfolio" style="display:none;">
-      <div style="font-size:12px;color:var(--muted);">أدخل الاتجاه، سعر الدخول، Margin والرافعة — أو Qty مباشرة:</div>
+      <div style="font-size:12px;color:var(--muted);">أدخل سعر الدخول، Margin والرافعة — أو Qty مباشرة:</div>
       <div class="row-in">
-        <select id="posAsset"></select>
-        <select id="posSide"><option value="LONG">LONG</option><option value="SHORT">SHORT</option></select>
+        <select id="posAsset" onchange="syncPosSideVis()"></select>
+        <select id="posSide" style="display:none;"><option value="LONG">LONG</option><option value="SHORT">SHORT</option></select>
         <input type="number" step="any" id="posEntry" placeholder="Entry Price" />
       </div>
       <div class="row-in">
@@ -417,7 +417,7 @@
       document.querySelectorAll(".tab").forEach(b => b.classList.toggle("on", b.dataset.t === t));
       ["asset","portfolio","alert","agenda","backup"].forEach(k => document.getElementById("v-" + k).style.display = k === t ? "block" : "none");
       if (t === "asset") newSym.focus();
-      if (t === "portfolio") { fillSel("posAsset"); renderPos(); }
+      if (t === "portfolio") { fillSel("posAsset"); syncPosSideVis(); renderPos(); }
       if (t === "alert") { fillSel("alAsset"); renderAlerts(); }
       if (t === "agenda") { renderTvCal(); renderAgenda(); }
       if (t === "backup") renderBackup();
@@ -425,6 +425,11 @@
     function fillSel(id) {
       const s = document.getElementById(id);
       s.innerHTML = assets.map(a => `<option value="${a.type}:${a.sym}">${a.sym} (${typeAr(a.type)})</option>`).join("");
+    }
+    function syncPosSideVis() {
+      const isPerp = (posAsset.value || "").startsWith("PERP:");
+      posSide.style.display = isPerp ? "" : "none";
+      if (!isPerp) posSide.value = "LONG";
     }
 
     function reconnectAll(type) {
@@ -454,8 +459,8 @@
 
     function savePos() {
       unlockAudio();
-      const key = posAsset.value, side = posSide.value, entry = parseFloat(posEntry.value),
-            mIn = parseFloat(posMargin.value), lIn = parseFloat(posLev.value), qIn = parseFloat(posQty.value);
+      const key = posAsset.value, isPerp = (key || "").startsWith("PERP:"), side = isPerp ? posSide.value : "LONG",
+            entry = parseFloat(posEntry.value), mIn = parseFloat(posMargin.value), lIn = parseFloat(posLev.value), qIn = parseFloat(posQty.value);
       if (!key || isNaN(entry) || entry <= 0) return showToast("⚠️ أدخل Entry Price صحيح");
       const okML = !isNaN(mIn) && mIn > 0 && !isNaN(lIn) && lIn > 0, okQ = !isNaN(qIn) && qIn > 0;
       if (!okML && !okQ) return showToast("⚠️ أدخل Margin والرافعة معاً، أو Qty");
@@ -470,21 +475,24 @@
     function calcPnl(key, p) {
       const pos = positions[key], price = parseFloat(p);
       if (!pos || !pos.entry || !pos.qty || !price) return null;
-      const pnlUsd = pos.side === "SHORT" ? (pos.entry - price) * pos.qty : (price - pos.entry) * pos.qty;
+      const isPerp = key.startsWith("PERP:"), side = isPerp ? pos.side : "LONG";
+      const pnlUsd = side === "SHORT" ? (pos.entry - price) * pos.qty : (price - pos.entry) * pos.qty;
       const hasM = pos.margin > 0;
-      const pnlPct = hasM ? (pnlUsd / pos.margin) * 100 : ((pos.side === "SHORT" ? pos.entry - price : price - pos.entry) / pos.entry) * 100;
-      return { pnlUsd, pnlPct, basis: hasM ? pos.margin : pos.entry * pos.qty, side: pos.side, lev: pos.leverage, hasM };
+      const pnlPct = hasM ? (pnlUsd / pos.margin) * 100 : ((side === "SHORT" ? pos.entry - price : price - pos.entry) / pos.entry) * 100;
+      return { pnlUsd, pnlPct, basis: hasM ? pos.margin : pos.entry * pos.qty, side, lev: pos.leverage, hasM, isPerp };
     }
     function pnlHtml(r) {
       if (!r) return "";
       const c = r.pnlUsd > 0 ? "pos" : r.pnlUsd < 0 ? "neg" : "flat", s = r.pnlUsd > 0 ? "+" : "";
-      return `<span class="side ${r.side}">${r.side}${r.lev ? " " + r.lev + "x" : ""}</span><span class="${c}">P&L: ${s}$${fmtN(r.pnlUsd)} (${s}${r.pnlPct.toFixed(2)}%${r.hasM ? " ROE" : ""})</span>`;
+      const dirTag = r.isPerp ? `<span class="side ${r.side}">${r.side}${r.lev ? " " + r.lev + "x" : ""}</span>` : "";
+      return `${dirTag}<span class="${c}">P&L: ${s}$${fmtN(r.pnlUsd)} (${s}${r.pnlPct.toFixed(2)}%${r.hasM ? " ROE" : ""})</span>`;
     }
     function renderPos() {
       const entries = Object.entries(positions); posCnt.textContent = entries.length;
       posList.innerHTML = entries.length ? entries.map(([k, v]) => {
-        const [t, s] = k.split(":"), r = calcPnl(k, mkt[k]?.price);
-        return `<div class="sub-row"><div><b>${s}</b> <span style="color:var(--muted);font-size:10px;">(${typeAr(t)})</span> <span class="side ${v.side}">${v.side}</span>
+        const [t, s] = k.split(":"), r = calcPnl(k, mkt[k]?.price), isPerp = t === "PERP";
+        const dirBadge = isPerp ? `<span class="side ${v.side}">${v.side}</span>` : "";
+        return `<div class="sub-row"><div><b>${s}</b> <span style="color:var(--muted);font-size:10px;">(${typeAr(t)})</span> ${dirBadge}
           <div class="sub">${v.margin ? "Margin: $" + fmtN(v.margin) + " • " : ""}${v.lev ? v.lev + "x • " : ""}Qty: ${Number(v.qty).toFixed(4)} • Entry: $${fmtN(v.entry)}</div>
           <div style="margin-top:3px;">${r ? pnlHtml(r) : `<span class="sub">Waiting...</span>`}</div></div>
           <button class="btn btn-sm btn-del" onclick="delete positions['${k}'];sv('watch_positions_v1',positions);renderPos();renderList();updTotPnl();">حذف</button></div>`;
