@@ -331,6 +331,7 @@
       NDX:{y:"^NDX",tv:"NASDAQ:NDX",n:"Nasdaq 100 Index"}, IXIC:{y:"^IXIC",tv:"NASDAQ:IXIC",n:"Nasdaq Composite"},
       DJI:{y:"^DJI",tv:"DJ:DJI",n:"Dow Jones Industrial"}, RUT:{y:"^RUT",tv:"TVC:RUT",n:"Russell 2000"}, VIX:{y:"^VIX",tv:"TVC:VIX",n:"CBOE Volatility"}
     };
+    const TV_IDX_TICKERS = { SPX:"SP:SPX", NDX:"NASDAQ:NDX", IXIC:"NASDAQ:IXIC", DJI:"DJ:DJI", RUT:"TVC:RUT", VIX:"TVC:VIX" };
     const TFS = ["1","5","15","30","60","240","1D","1W"];
     const EVENTS = {
       "2026-01-01":{t:"CLOSED",n:"New Year's Day"},"2026-01-19":{t:"CLOSED",n:"MLK, Jr. Day"},"2026-02-16":{t:"CLOSED",n:"Presidents' Day"},
@@ -787,32 +788,42 @@
       wsPr.onmessage = ev => { const d = JSON.parse(ev.data).data || JSON.parse(ev.data); if (!d?.s) return; const c = +d.c, o = +d.o; setMktVal("PERP:" + d.s.toUpperCase(), { price: c, vol: +d.q || +d.v, chg: o ? ((c - o) / o) * 100 : 0 }); };
       wsPr.onclose = () => { updFoot(); tPr = setTimeout(connectPr, 2500); };
     }
-    async function fetchYahooMeta(ySym) {
+    async function fetchTvIndices(idxAssets) {
+      const pairs = idxAssets.map(a => ({ asset: a, tv: TV_IDX_TICKERS[normIdx(a.sym)] || IDX_META[normIdx(a.sym)]?.tv || ("TVC:" + normIdx(a.sym)) }));
+      const res = await fetch("https://scanner.tradingview.com/america/scan", {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=UTF-8" },
+        body: JSON.stringify({ symbols: { tickers: pairs.map(x => x.tv), query: { types: [] } }, columns: ["close", "change"] })
+      });
+      if (!res.ok) throw new Error("TV scan failed");
+      const json = await res.json(), mapByTicker = {};
+      (json.data || []).forEach(row => { if (row?.s && Array.isArray(row.d)) mapByTicker[row.s] = row.d; });
+      let anyOk = false;
+      pairs.forEach(({ asset, tv }) => {
+        const d = mapByTicker[tv], p = parseFloat(d?.[0]), chg = parseFloat(d?.[1]);
+        if (!isNaN(p) && p > 0) {
+          const pc = !isNaN(chg) && Math.abs(100 + chg) > 1e-6 ? p / (1 + chg / 100) : mkt["INDEX:" + asset.sym]?.pc;
+          setMktVal("INDEX:" + asset.sym, { price: p, pc, chg: !isNaN(chg) ? chg : (mkt["INDEX:" + asset.sym]?.chg || 0) });
+          anyOk = true;
+        }
+      });
+      return anyOk;
+    }
+    async function fetchYahooFallback(ySym) {
       const enc = encodeURIComponent(ySym);
-      const urls = [
-        `https://query1.finance.yahoo.com/v8/finance/chart/${enc}?interval=1m&range=1d`,
-        `https://query2.finance.yahoo.com/v8/finance/chart/${enc}?interval=1m&range=1d`,
-        `https://api.allorigins.win/raw?url=${encodeURIComponent(`https://query1.finance.yahoo.com/v8/finance/chart/${ySym}?interval=1m&range=1d`)}`
-      ];
-      for (const u of urls) {
-        try {
-          const r = await fetch(u, { cache: "no-store" });
-          if (!r.ok) continue;
-          const m = (await r.json())?.chart?.result?.[0]?.meta;
-          if (m?.regularMarketPrice) return m;
-        } catch (_) {}
+      for (const u of [`https://query1.finance.yahoo.com/v8/finance/chart/${enc}?interval=1m&range=1d`, `https://query2.finance.yahoo.com/v8/finance/chart/${enc}?interval=1m&range=1d`]) {
+        try { const r = await fetch(u, { cache: "no-store" }); if (!r.ok) continue; const m = (await r.json())?.chart?.result?.[0]?.meta; if (m?.regularMarketPrice) return m; } catch (_) {}
       }
       return null;
     }
     async function pollIdx() {
       const list = assets.filter(a => a.type === "INDEX"); if (!list.length) { idxOk = true; return updFoot(); }
+      try { if (await fetchTvIndices(list)) { idxOk = true; return updFoot(); } } catch (_) {}
       const res = await Promise.all(list.map(async a => {
-        const ySym = IDX_META[normIdx(a.sym)]?.y || ("^" + normIdx(a.sym));
-        const m = await fetchYahooMeta(ySym);
+        const m = await fetchYahooFallback(IDX_META[normIdx(a.sym)]?.y || ("^" + normIdx(a.sym)));
         if (!m?.regularMarketPrice) return false;
         const p = +m.regularMarketPrice, pc = +(m.chartPreviousClose || m.previousClose || 0);
-        setMktVal("INDEX:" + a.sym, { price: p, pc, chg: p && pc ? ((p - pc) / pc) * 100 : 0 });
-        return true;
+        setMktVal("INDEX:" + a.sym, { price: p, pc, chg: p && pc ? ((p - pc) / pc) * 100 : 0 }); return true;
       }));
       idxOk = res.some(Boolean); updFoot();
     }
