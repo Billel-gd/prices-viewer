@@ -350,17 +350,8 @@
       C:{c:"s-C",l:"Mkt Closed",ic:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>`}
     };
 
-    const ld = (k, d) => {
-      try {
-        const raw = localStorage.getItem(k);
-        return raw ? JSON.parse(raw) : d;
-      } catch (_) {
-        return d;
-      }
-    };
-    const sv = (k, v) => {
-      try { localStorage.setItem(k, JSON.stringify(v)); } catch (_) {}
-    };
+    const ld = (k, d) => { try { const r = localStorage.getItem(k); return r ? JSON.parse(r) : d; } catch (_) { return d; } };
+    const sv = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (_) {} };
 
     let assets = ld("watch_assets_v1", DEF_ASSETS), alerts = ld("watch_alerts_v1", []), positions = ld("watch_positions_v1", {}),
         agenda = ld("watch_agenda_v1", []), theme = ld("watch_theme_v1", "dark"), soundOn = ld("watch_sound_v1", true),
@@ -447,7 +438,7 @@
       let sym = (rawSym || newSym.value).trim().toUpperCase().replace(/\.P$/, "");
       if (!sym) return;
       if (type === "INDEX") sym = normIdx(sym);
-      if (assets.some(a => a.sym === sym && a.type === type)) return showToast(`ℹ️ ${sym} موجود بالفعل`);
+      if (assets.some(a => a.sym === sym && a.type === type)) return;
       if (prepend) assets.unshift({ sym, type }); else assets.push({ sym, type });
       if (!rawSym) newSym.value = "";
       sv("watch_assets_v1", assets); renderList(); reconnectAll(type);
@@ -704,10 +695,9 @@
     function confirmIns() {
       const type = insType.value; let sym = insSym.value.trim().toUpperCase().replace(/\.P$/, ""); if (!sym) return;
       if (type === "INDEX") sym = normIdx(sym);
-      if (assets.some(a => a.sym === sym && a.type === type)) { closeIns(); return showToast(`ℹ️ ${sym} موجود بالفعل`); }
+      if (assets.some(a => a.sym === sym && a.type === type)) { closeIns(); return; }
       assets.splice(insState.pos === "above" ? insState.idx : insState.idx + 1, 0, { sym, type });
       sv("watch_assets_v1", assets); renderList(); reconnectAll(type); closeIns();
-      showToast(`✅ تمت إضافة ${sym} ${insState.pos === "above" ? "فوق" : "تحت"} ${insState.sym}`);
     }
 
     function toggleEdit() { unlockAudio(); clrLp(); const on = listEl.classList.toggle("edit"); editBtn.classList.toggle("on", on); editBtn.textContent = on ? "✓ إنهاء الترتيب" : "تعديل / ترتيب"; }
@@ -797,19 +787,36 @@
       wsPr.onmessage = ev => { const d = JSON.parse(ev.data).data || JSON.parse(ev.data); if (!d?.s) return; const c = +d.c, o = +d.o; setMktVal("PERP:" + d.s.toUpperCase(), { price: c, vol: +d.q || +d.v, chg: o ? ((c - o) / o) * 100 : 0 }); };
       wsPr.onclose = () => { updFoot(); tPr = setTimeout(connectPr, 2500); };
     }
+    async function fetchYahooMeta(ySym) {
+      const enc = encodeURIComponent(ySym);
+      const urls = [
+        `https://query1.finance.yahoo.com/v8/finance/chart/${enc}?interval=1m&range=1d`,
+        `https://query2.finance.yahoo.com/v8/finance/chart/${enc}?interval=1m&range=1d`,
+        `https://api.allorigins.win/raw?url=${encodeURIComponent(`https://query1.finance.yahoo.com/v8/finance/chart/${ySym}?interval=1m&range=1d`)}`
+      ];
+      for (const u of urls) {
+        try {
+          const r = await fetch(u, { cache: "no-store" });
+          if (!r.ok) continue;
+          const m = (await r.json())?.chart?.result?.[0]?.meta;
+          if (m?.regularMarketPrice) return m;
+        } catch (_) {}
+      }
+      return null;
+    }
     async function pollIdx() {
       const list = assets.filter(a => a.type === "INDEX"); if (!list.length) { idxOk = true; return updFoot(); }
       const res = await Promise.all(list.map(async a => {
-        try {
-          const r = await fetch(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(IDX_META[normIdx(a.sym)]?.y || "^" + normIdx(a.sym))}?interval=1m&range=1d`);
-          const m = (await r.json())?.chart?.result?.[0]?.meta; if (!m?.regularMarketPrice) return false;
-          const p = +m.regularMarketPrice, pc = +(m.chartPreviousClose || m.previousClose || 0);
-          setMktVal("INDEX:" + a.sym, { price: p, pc, chg: p && pc ? ((p - pc) / pc) * 100 : 0 }); return true;
-        } catch(_) { return false; }
+        const ySym = IDX_META[normIdx(a.sym)]?.y || ("^" + normIdx(a.sym));
+        const m = await fetchYahooMeta(ySym);
+        if (!m?.regularMarketPrice) return false;
+        const p = +m.regularMarketPrice, pc = +(m.chartPreviousClose || m.previousClose || 0);
+        setMktVal("INDEX:" + a.sym, { price: p, pc, chg: p && pc ? ((p - pc) / pc) * 100 : 0 });
+        return true;
       }));
       idxOk = res.some(Boolean); updFoot();
     }
-    function startIdx() { clearInterval(idxTimer); pollIdx(); idxTimer = setInterval(pollIdx, 5000); }
+    function startIdx() { clearInterval(idxTimer); pollIdx(); idxTimer = setInterval(pollIdx, 8000); }
 
     document.documentElement.setAttribute("data-theme", theme);
     syncBtns(); syncSummary(); renderList(); renderBanner(); updTotPnl(); tickClock();
