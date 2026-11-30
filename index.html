@@ -110,6 +110,16 @@
     .btn-accent { background: var(--accent); color: #161a1e; border: none; font-weight: 700; }
     .btn-sm { padding: 4px 8px; font-size: 11px; }
 
+    .quick-chips {
+      display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; align-items: center;
+    }
+    .chip-btn {
+      background: var(--bg); color: var(--text); border: 1px solid var(--border);
+      padding: 4px 8px; border-radius: 999px; font-size: 11px; font-weight: 700;
+      cursor: pointer; direction: ltr;
+    }
+    .chip-btn:hover { border-color: var(--accent); color: var(--accent); }
+
     .toast {
       position: sticky; top: 8px; z-index: 50;
       background: var(--card); border: 1px solid var(--accent); border-right: 4px solid var(--accent);
@@ -214,10 +224,17 @@
     .item {
       display: grid; grid-template-columns: 1.45fr 1.05fr 0.9fr; align-items: center;
       background: var(--card); border: 1px solid var(--border); padding: 11px 10px; border-radius: 8px;
-      transition: background-color 0.25s ease, transform 0.12s ease, box-shadow 0.12s ease;
+      transition: background-color 0.25s ease, transform 0.12s ease, box-shadow 0.12s ease, border-color 0.15s ease;
       position: relative;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
     }
     .item.has-alert { border-left: 3px solid var(--accent); }
+    .item.long-pressing {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 1px var(--accent), 0 6px 18px rgba(240, 185, 11, 0.22);
+    }
     .item.dragging {
       opacity: 0.92;
       border-color: var(--accent);
@@ -275,6 +292,7 @@
     .tag.sess-closed { color: #9ca3af; }
     .tag.crypto-tag { color: #38bdf8; }
     .tag.perp-tag { color: #c084fc; }
+    .tag.index-tag { color: #fb923c; }
     .tag.bell-tag { color: var(--green); }
     .sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
     .pos-sub { font-size: 11px; margin-top: 2px; font-variant-numeric: tabular-nums; }
@@ -295,6 +313,38 @@
 
     .status-bar {
       text-align: center; font-size: 11px; color: var(--muted); margin-top: 12px;
+    }
+
+    /* Long-Press Insert Modal */
+    .insert-modal {
+      position: fixed; inset: 0; z-index: 88;
+      background: rgba(0, 0, 0, 0.72);
+      display: none; align-items: center; justify-content: center;
+      padding: 16px;
+    }
+    .insert-modal.show { display: flex; }
+    .insert-card {
+      width: 100%; max-width: 420px;
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 14px; padding: 14px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+    }
+    .insert-head {
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      padding-bottom: 10px; border-bottom: 1px solid var(--border);
+    }
+    .insert-target { font-size: 14px; font-weight: 800; color: var(--accent); direction: ltr; }
+    .pos-choice-row {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px;
+    }
+    .pos-choice-btn {
+      padding: 9px 10px; border-radius: 8px;
+      border: 1px solid var(--border); background: var(--bg);
+      color: var(--text); font-size: 12.5px; font-weight: 700;
+      cursor: pointer; transition: all 0.15s ease;
+    }
+    .pos-choice-btn.active {
+      background: var(--accent); color: #161a1e; border-color: var(--accent);
     }
 
     /* Session Map Modal */
@@ -483,15 +533,23 @@
     </div>
 
     <div id="viewAsset">
-      <div style="font-size:12px; color:var(--muted);">اختر النوع وأدخل الرمز (الأسهم: NVDA — سبوت: BTCUSDT — فيوتشر: BTCUSDC, XAUUSDT):</div>
+      <div style="font-size:12px; color:var(--muted);">اختر النوع وأدخل الرمز (الأسهم: NVDA — سبوت: BTCUSDT — فيوتشر: BTCUSDC — مؤشرات: SPX, NDX):</div>
       <div class="row-input">
         <select id="newTypeInput">
           <option value="STOCK">سهم (STOCK)</option>
+          <option value="INDEX">مؤشر (INDEX)</option>
           <option value="CRYPTO">كريبتو سبوت (SPOT)</option>
           <option value="PERP">فيوتشر دائم (PERP)</option>
         </select>
         <input type="text" id="newSymInput" placeholder="SYMBOL" onkeydown="if(event.key==='Enter') addAsset()" />
         <button class="btn btn-accent" onclick="addAsset()">إضافة</button>
+      </div>
+      <div class="quick-chips">
+        <span style="font-size:11px; color:var(--muted);">إضافة سريعة للمؤشرات:</span>
+        <button class="chip-btn" onclick="quickAddIndex('SPX')">+ SPX (S&P 500)</button>
+        <button class="chip-btn" onclick="quickAddIndex('NDX')">+ NDX (Nasdaq 100)</button>
+        <button class="chip-btn" onclick="quickAddIndex('IXIC')">+ IXIC (Nasdaq Comp)</button>
+        <button class="chip-btn" onclick="quickAddIndex('DJI')">+ DJI (Dow Jones)</button>
       </div>
     </div>
 
@@ -589,7 +647,36 @@
   </div>
 
   <div class="list" id="assetList"></div>
-  <div class="status-bar" id="statusText">جاري الاتصال ببث بايننس...</div>
+  <div class="status-bar" id="statusText">جاري الاتصال ببث الأسعار...</div>
+
+  <!-- Long-Press Insert Modal -->
+  <div class="insert-modal" id="insertModal" onclick="if(event.target.id==='insertModal') closeInsertModal()">
+    <div class="insert-card">
+      <div class="insert-head">
+        <div>
+          <div style="font-size:12px; color:var(--muted);">إدراج عنصر بالنسبة إلى:</div>
+          <div class="insert-target" id="insertTargetLabel">SPY</div>
+        </div>
+        <button class="btn btn-sm" onclick="closeInsertModal()">✕</button>
+      </div>
+
+      <div class="pos-choice-row">
+        <button type="button" class="pos-choice-btn" id="insertAboveBtn" onclick="setInsertPosition('above')">▲ إضافة فوقها</button>
+        <button type="button" class="pos-choice-btn active" id="insertBelowBtn" onclick="setInsertPosition('below')">▼ إضافة تحتها</button>
+      </div>
+
+      <div class="row-input">
+        <select id="insertTypeInput">
+          <option value="CRYPTO">كريبتو سبوت (SPOT)</option>
+          <option value="PERP">فيوتشر دائم (PERP)</option>
+          <option value="STOCK">سهم (STOCK)</option>
+          <option value="INDEX">مؤشر (INDEX)</option>
+        </select>
+        <input type="text" id="insertSymInput" placeholder="e.g. XRPUSDT" onkeydown="if(event.key==='Enter') confirmInsertAsset()" />
+        <button type="button" class="btn btn-accent" onclick="confirmInsertAsset()">إضافة</button>
+      </div>
+    </div>
+  </div>
 
   <!-- Session Schedule Map Modal -->
   <div class="smap-modal" id="sessionMapModal" onclick="if(event.target.id==='sessionMapModal') closeSessionMapModal()">
@@ -650,6 +737,8 @@
   <script src="https://s3.tradingview.com/tv.js"></script>
   <script>
     const DEFAULT_ASSETS = [
+      { sym: "SPX", type: "INDEX" },
+      { sym: "NDX", type: "INDEX" },
       { sym: "QBTZ", type: "STOCK" },
       { sym: "RGTZ", type: "STOCK" },
       { sym: "SMCI", type: "STOCK" },
@@ -659,6 +748,16 @@
       { sym: "CLSK", type: "STOCK" },
       { sym: "BTCUSDT", type: "CRYPTO" }
     ];
+
+    const INDEX_META = {
+      "SPX":  { yahoo: "^GSPC", tv: "SP:SPX",      name: "S&P 500 Index" },
+      "GSPC": { yahoo: "^GSPC", tv: "SP:SPX",      name: "S&P 500 Index" },
+      "NDX":  { yahoo: "^NDX",  tv: "NASDAQ:NDX",  name: "Nasdaq 100 Index" },
+      "IXIC": { yahoo: "^IXIC", tv: "NASDAQ:IXIC", name: "Nasdaq Composite" },
+      "DJI":  { yahoo: "^DJI",  tv: "DJ:DJI",      name: "Dow Jones Industrial" },
+      "RUT":  { yahoo: "^RUT",  tv: "TVC:RUT",     name: "Russell 2000 Index" },
+      "VIX":  { yahoo: "^VIX",  tv: "TVC:VIX",     name: "CBOE Volatility Index" }
+    };
 
     const DEFAULT_TF_LIST = ["1", "5", "15", "30", "60", "240", "1D", "1W"];
 
@@ -718,12 +817,29 @@
     let eqTimer = null;
     let cryptoTimer = null;
     let perpTimer = null;
+    let indexPollTimer = null;
+    let indexLiveOk = false;
     let audioCtx = null;
 
     let currentTvSymbol = "BINANCE:BTCUSDT";
     let tvModalOpen = false;
     let sessionMapOpen = false;
     let menuOpen = false;
+
+    let insertState = {
+      anchorIndex: -1,
+      anchorSym: "",
+      position: "below"
+    };
+
+    let longPressState = {
+      timer: null,
+      startX: 0,
+      startY: 0,
+      triggered: false,
+      rowEl: null,
+      index: -1
+    };
 
     let dragState = {
       active: false,
@@ -765,8 +881,27 @@
 
     function getTypeLabel(type) {
       if (type === "STOCK") return "سهم";
+      if (type === "INDEX") return "مؤشر";
       if (type === "PERP") return "فيوتشر";
       return "سبوت";
+    }
+
+    function normalizeIndexSym(rawSym) {
+      let s = (rawSym || "").trim().toUpperCase().replace(/^\^/, "");
+      if (s === "GSPC" || s === "SP500" || s === "S&P500") return "SPX";
+      if (s === "NASDAQ" || s === "NAS100" || s === "USTEC") return "NDX";
+      return s;
+    }
+
+    function getYahooIndexTicker(sym) {
+      const clean = normalizeIndexSym(sym);
+      if (INDEX_META[clean]) return INDEX_META[clean].yahoo;
+      return `^${clean}`;
+    }
+
+    function getIndexSubtitle(sym) {
+      const clean = normalizeIndexSym(sym);
+      return INDEX_META[clean]?.name || "Market Index";
     }
 
     function unlockAudio() {
@@ -865,6 +1000,11 @@
       const clean = (sym || "").trim().toUpperCase();
       if (!clean) return "BINANCE:BTCUSDT";
       if (clean.includes(":")) return clean;
+      if (type === "INDEX") {
+        const norm = normalizeIndexSym(clean);
+        if (INDEX_META[norm]) return INDEX_META[norm].tv;
+        return `TVC:${norm}`;
+      }
       if (type === "PERP") {
         return clean.endsWith(".P") ? `BINANCE:${clean}` : `BINANCE:${clean}.P`;
       }
@@ -917,6 +1057,10 @@
 
     function openTvModal(sym, type = "STOCK") {
       if (listEl.classList.contains("edit-mode")) return;
+      if (longPressState.triggered) {
+        longPressState.triggered = false;
+        return;
+      }
       unlockAudio();
       currentTvSymbol = mapToTvSymbol(sym, type);
       document.getElementById("tvSymbolInput").value = currentTvSymbol;
@@ -930,7 +1074,15 @@
     function applyCustomTvSymbol() {
       const raw = document.getElementById("tvSymbolInput").value.trim().toUpperCase();
       if (!raw) return;
-      currentTvSymbol = raw.includes(":") ? raw : ((raw.endsWith("USDT") || raw.endsWith("USDC") || raw.endsWith("USDT.P") || raw.endsWith("USDC.P")) ? `BINANCE:${raw}` : raw);
+      if (raw.includes(":")) {
+        currentTvSymbol = raw;
+      } else if (INDEX_META[normalizeIndexSym(raw)]) {
+        currentTvSymbol = INDEX_META[normalizeIndexSym(raw)].tv;
+      } else if (raw.endsWith("USDT") || raw.endsWith("USDC") || raw.endsWith("USDT.P") || raw.endsWith("USDC.P")) {
+        currentTvSymbol = `BINANCE:${raw}`;
+      } else {
+        currentTvSymbol = raw;
+      }
       document.getElementById("tvSymbolInput").value = currentTvSymbol;
       mountTradingViewFull(currentTvSymbol);
     }
@@ -939,6 +1091,127 @@
       tvModalOpen = false;
       document.getElementById("tvModal").classList.remove("show");
       document.getElementById("tvFullContainer").innerHTML = "";
+    }
+
+    /* Long-Press Row Insert Logic */
+    function clearLongPressTimer() {
+      if (longPressState.timer) {
+        clearTimeout(longPressState.timer);
+        longPressState.timer = null;
+      }
+      if (longPressState.rowEl) {
+        longPressState.rowEl.classList.remove("long-pressing");
+        longPressState.rowEl = null;
+      }
+    }
+
+    function handleRowPointerDown(e, index) {
+      if (listEl.classList.contains("edit-mode")) return;
+      if (e.target.closest(".drag-handle, .edit-controls, .del-btn, button")) return;
+      if (e.pointerType === "mouse" && e.button !== 0) return;
+
+      clearLongPressTimer();
+      const rowEl = listEl.querySelector(`.item[data-index="${index}"]`);
+      longPressState.startX = e.clientX;
+      longPressState.startY = e.clientY;
+      longPressState.triggered = false;
+      longPressState.rowEl = rowEl;
+      longPressState.index = index;
+
+      if (rowEl) rowEl.classList.add("long-pressing");
+
+      longPressState.timer = setTimeout(() => {
+        longPressState.triggered = true;
+        if (longPressState.rowEl) {
+          longPressState.rowEl.classList.remove("long-pressing");
+        }
+        if (navigator.vibrate) {
+          try { navigator.vibrate(25); } catch (err) {}
+        }
+        openInsertModalForIndex(index, "below");
+      }, 450);
+    }
+
+    function handleRowPointerMove(e) {
+      if (!longPressState.timer) return;
+      const dx = Math.abs(e.clientX - longPressState.startX);
+      const dy = Math.abs(e.clientY - longPressState.startY);
+      if (dx > 10 || dy > 10) {
+        clearLongPressTimer();
+      }
+    }
+
+    function handleRowPointerUp() {
+      if (longPressState.timer) {
+        clearTimeout(longPressState.timer);
+      } else if (longPressState.rowEl) {
+        longPressState.rowEl.classList.remove("long-pressing");
+        longPressState.rowEl = null;
+      }
+    }
+
+    function openInsertModalForIndex(index, defaultPos = "below") {
+      const targetAsset = assets[index];
+      if (!targetAsset) return;
+      unlockAudio();
+      insertState = {
+        anchorIndex: index,
+        anchorSym: targetAsset.sym,
+        position: defaultPos
+      };
+      document.getElementById("insertTargetLabel").textContent = `${targetAsset.sym} (${getTypeLabel(targetAsset.type)})`;
+      setInsertPosition(defaultPos);
+
+      const symInput = document.getElementById("insertSymInput");
+      symInput.value = "";
+      document.getElementById("insertModal").classList.add("show");
+      setTimeout(() => symInput.focus(), 60);
+    }
+
+    function setInsertPosition(pos) {
+      insertState.position = pos === "above" ? "above" : "below";
+      document.getElementById("insertAboveBtn").classList.toggle("active", insertState.position === "above");
+      document.getElementById("insertBelowBtn").classList.toggle("active", insertState.position === "below");
+    }
+
+    function closeInsertModal() {
+      document.getElementById("insertModal").classList.remove("show");
+      setTimeout(() => { longPressState.triggered = false; }, 120);
+    }
+
+    function confirmInsertAsset() {
+      const type = document.getElementById("insertTypeInput").value;
+      let sym = document.getElementById("insertSymInput").value.trim().toUpperCase().replace(/\.P$/, "");
+      if (!sym) return;
+
+      if (type === "INDEX") {
+        sym = normalizeIndexSym(sym);
+      }
+
+      if (assets.some(a => a.sym === sym && a.type === type)) {
+        showToast(`ℹ️ ${sym} موجود بالفعل في القائمة`);
+        closeInsertModal();
+        return;
+      }
+
+      const insertIdx = insertState.position === "above"
+        ? Math.max(0, insertState.anchorIndex)
+        : Math.min(assets.length, insertState.anchorIndex + 1);
+
+      assets.splice(insertIdx, 0, { sym, type });
+      saveAssets();
+      renderList();
+      populateSelect("posAssetSelect");
+      populateSelect("alertAssetSelect");
+
+      if (type === "STOCK") connectEquity();
+      if (type === "CRYPTO") connectCrypto();
+      if (type === "PERP") connectPerp();
+      if (type === "INDEX") startIndexPolling();
+
+      const posLabel = insertState.position === "above" ? "فوق" : "تحت";
+      closeInsertModal();
+      showToast(`✅ تمت إضافة ${sym} ${posLabel} ${insertState.anchorSym}`);
     }
 
     function openSessionMapModal() {
@@ -1361,6 +1634,7 @@
           connectEquity();
           connectCrypto();
           connectPerp();
+          startIndexPolling();
 
           showToast("✅ تم استيراد النسخة الاحتياطية واستعادة البيانات بنجاح");
         } catch (err) {
@@ -1372,6 +1646,7 @@
 
     function toggleEdit() {
       unlockAudio();
+      clearLongPressTimer();
       const isEdit = listEl.classList.toggle("edit-mode");
       editBtn.classList.toggle("active-mode", isEdit);
       editBtn.textContent = isEdit ? "✓ إنهاء الترتيب" : "تعديل / ترتيب";
@@ -1488,12 +1763,32 @@
       });
     }
 
+    function quickAddIndex(sym) {
+      unlockAudio();
+      const norm = normalizeIndexSym(sym);
+      if (!assets.some(a => a.sym === norm && a.type === "INDEX")) {
+        assets.unshift({ sym: norm, type: "INDEX" });
+        saveAssets();
+        renderList();
+        populateSelect("posAssetSelect");
+        populateSelect("alertAssetSelect");
+        startIndexPolling();
+        showToast(`✅ تمت إضافة المؤشر ${norm}`);
+      } else {
+        showToast(`ℹ️ المؤشر ${norm} موجود بالفعل في القائمة`);
+      }
+    }
+
     function addAsset() {
       unlockAudio();
       const input = document.getElementById("newSymInput");
       const type = document.getElementById("newTypeInput").value;
-      const sym = input.value.trim().toUpperCase().replace(/\.P$/, "");
+      let sym = input.value.trim().toUpperCase().replace(/\.P$/, "");
       if (!sym) return;
+
+      if (type === "INDEX") {
+        sym = normalizeIndexSym(sym);
+      }
 
       if (!assets.some(a => a.sym === sym && a.type === type)) {
         assets.push({ sym, type });
@@ -1505,6 +1800,7 @@
         if (type === "STOCK") connectEquity();
         if (type === "CRYPTO") connectCrypto();
         if (type === "PERP") connectPerp();
+        if (type === "INDEX") startIndexPolling();
       }
     }
 
@@ -1525,6 +1821,7 @@
       if (type === "STOCK") connectEquity();
       if (type === "CRYPTO") connectCrypto();
       if (type === "PERP") connectPerp();
+      if (type === "INDEX") startIndexPolling();
     }
 
     function savePosition() {
@@ -1782,7 +2079,7 @@
           changed = true;
           const [type, sym] = key.split(":");
           const condTxt = al.dir === "gte" ? "تجاوز أو وصل إلى" : "هبط إلى أو دون";
-          const msg = `🔔 تنبيه ${sym || key} (${getTypeLabel(type)}): السعر الحالي $${formatNum(price)} ${condTxt} $${formatNum(al.targetPrice)}`;
+          const msg = `🔔 تنبيه ${sym || key} (${getTypeLabel(type)}): السعر الحالي ${type === "INDEX" ? "" : "$"}${formatNum(price)} ${condTxt} ${type === "INDEX" ? "" : "$"}${formatNum(al.targetPrice)}`;
           showToast(msg);
           playBeep();
           if ("Notification" in window && Notification.permission === "granted") {
@@ -2094,6 +2391,11 @@
       return v.toFixed(0);
     }
 
+    function formatAssetPrice(type, price) {
+      if (!price) return "---";
+      return type === "INDEX" ? formatNum(price) : "$" + formatNum(price);
+    }
+
     function renderList(activeDragIdx = -1) {
       listEl.innerHTML = "";
       const liveStockSession = getCurrentEtSessionCode(Date.now());
@@ -2115,6 +2417,9 @@
         if (asset.type === "STOCK") {
           extraTag = renderSessionTagHtml(key, liveStockSession);
           subText = d.bid && d.ask ? `Bid $${formatNum(d.bid)} / Ask $${formatNum(d.ask)}` : "Binance Stocks";
+        } else if (asset.type === "INDEX") {
+          extraTag = `<span class="tag index-tag">INDEX</span>`;
+          subText = getIndexSubtitle(asset.sym);
         } else if (asset.type === "PERP") {
           extraTag = `<span class="tag perp-tag">24H Perp</span>`;
           subText = "Binance Perpetual";
@@ -2125,17 +2430,28 @@
 
         const bellBadge = activeAlert ? `<span class="tag bell-tag">🔔</span>` : "";
 
-        const prevText = asset.type === "STOCK" && d.pc
-          ? `Prev: $${formatNum(d.pc)}`
+        const prevText = (asset.type === "STOCK" || asset.type === "INDEX") && d.pc
+          ? `Prev: ${asset.type === "INDEX" ? "" : "$"}${formatNum(d.pc)}`
           : "";
 
-        const volFormatted = asset.type !== "STOCK" ? formatVolume(d.vol) : "";
+        const volFormatted = (asset.type === "CRYPTO" || asset.type === "PERP") ? formatVolume(d.vol) : "";
         const volText = volFormatted ? `Vol: $${volFormatted}` : "";
 
         const row = document.createElement("div");
         row.className = `item ${activeAlert ? "has-alert" : ""} ${idx === activeDragIdx ? "dragging" : ""}`;
         row.id = `row-${key}`;
         row.dataset.index = idx;
+        row.onpointerdown = (e) => handleRowPointerDown(e, idx);
+        row.onpointermove = (e) => handleRowPointerMove(e);
+        row.onpointerup = () => handleRowPointerUp();
+        row.onpointercancel = () => clearLongPressTimer();
+        row.oncontextmenu = (e) => {
+          if (!listEl.classList.contains("edit-mode")) {
+            e.preventDefault();
+            openInsertModalForIndex(idx, "below");
+          }
+        };
+
         row.innerHTML = `
           <div class="sym-wrap">
             <div class="drag-handle" ontouchstart="startTouchDrag(event, ${idx})" title="اسحب للتحريك">⋮⋮</div>
@@ -2155,7 +2471,7 @@
             </div>
           </div>
           <div class="price-col">
-            <div class="price" id="price-${key}">${price ? "$" + formatNum(price) : "---"}</div>
+            <div class="price" id="price-${key}">${formatAssetPrice(asset.type, price)}</div>
             <div class="prev" id="prev-${key}">${prevText}</div>
             <div class="vol-sub" id="vol-${key}">${volText}</div>
           </div>
@@ -2187,9 +2503,10 @@
       if (!priceEl) return;
 
       const isStock = key.startsWith("STOCK:");
+      const isIndex = key.startsWith("INDEX:");
       const price = parseFloat(d.price);
       if (price) {
-        priceEl.textContent = "$" + formatNum(price);
+        priceEl.textContent = (isIndex ? "" : "$") + formatNum(price);
         checkAlerts(key, price);
         if (pnlEl) {
           const pnl = calcAssetPnl(key, price);
@@ -2198,14 +2515,14 @@
         updateTotalPnl();
       }
 
-      if (d.pc && prevEl) prevEl.textContent = "Prev: $" + formatNum(d.pc);
+      if (d.pc && prevEl) prevEl.textContent = `Prev: ${isIndex ? "" : "$"}${formatNum(d.pc)}`;
       if (volEl) {
-        const volFormatted = !isStock ? formatVolume(d.vol) : "";
+        const volFormatted = (!isStock && !isIndex) ? formatVolume(d.vol) : "";
         volEl.textContent = volFormatted ? `Vol: $${volFormatted}` : "";
       }
-      if (d.bid && d.ask && subEl) subEl.textContent = `Bid $${formatNum(d.bid)} / Ask $${formatNum(d.ask)}`;
+      if (isStock && d.bid && d.ask && subEl) subEl.textContent = `Bid $${formatNum(d.bid)} / Ask $${formatNum(d.ask)}`;
 
-      if (tagEl) {
+      if (isStock && tagEl) {
         const m = getSessionMeta(getCurrentEtSessionCode(Date.now()));
         tagEl.className = `tag ${m.cls}`;
         tagEl.innerHTML = `${m.svg}<span>${m.label}</span>`;
@@ -2230,18 +2547,75 @@
       const hasStocks = assets.some(a => a.type === "STOCK");
       const hasCrypto = assets.some(a => a.type === "CRYPTO");
       const hasPerp = assets.some(a => a.type === "PERP");
+      const hasIndex = assets.some(a => a.type === "INDEX");
 
       const eqOk = !hasStocks || (eqSocket && eqSocket.readyState === WebSocket.OPEN);
       const crOk = !hasCrypto || (cryptoSocket && cryptoSocket.readyState === WebSocket.OPEN);
       const prOk = !hasPerp || (perpSocket && perpSocket.readyState === WebSocket.OPEN);
+      const ixOk = !hasIndex || indexLiveOk;
 
-      if (eqOk && crOk && prOk) {
+      if (eqOk && crOk && prOk && ixOk) {
         dotEl.classList.add("live");
-        statusText.textContent = "متصل لحظياً ببث binance";
+        statusText.textContent = hasIndex ? "متصل لحظياً ببث Binance + المؤشرات" : "متصل لحظياً ببث Binance";
+      } else if (eqOk && crOk && prOk) {
+        dotEl.classList.add("live");
+        statusText.textContent = "متصل ببث Binance (جاري تحديث المؤشرات...)";
       } else {
         dotEl.classList.remove("live");
         statusText.textContent = "جاري مزامنة الاتصالات...";
       }
+    }
+
+    async function fetchSingleYahooIndex(indexAsset) {
+      const ySym = getYahooIndexTicker(indexAsset.sym);
+      const url = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(ySym)}?interval=1m&range=1d`;
+      try {
+        const res = await fetch(url);
+        if (!res.ok) return false;
+        const json = await res.json();
+        const meta = json?.chart?.result?.[0]?.meta;
+        if (!meta || !meta.regularMarketPrice) return false;
+
+        const key = `INDEX:${indexAsset.sym}`;
+        const prevPrice = marketData[key]?.price;
+        const price = parseFloat(meta.regularMarketPrice);
+        const pc = parseFloat(meta.chartPreviousClose || meta.previousClose || marketData[key]?.pc || 0);
+        const chg = (price && pc) ? ((price - pc) / pc) * 100 : (marketData[key]?.chg ?? 0);
+
+        marketData[key] = { ...marketData[key], price, pc, chg };
+        updateRowUI(key, prevPrice);
+        return true;
+      } catch (e) {
+        return false;
+      }
+    }
+
+    async function fetchAllIndices() {
+      const indexAssets = assets.filter(a => a.type === "INDEX");
+      if (!indexAssets.length) {
+        indexLiveOk = true;
+        updateStatus();
+        return;
+      }
+
+      const results = await Promise.all(indexAssets.map(a => fetchSingleYahooIndex(a)));
+      indexLiveOk = results.some(Boolean);
+      if (indexLiveOk) {
+        scheduleSaveMarketCache();
+      }
+      updateStatus();
+    }
+
+    function startIndexPolling() {
+      clearInterval(indexPollTimer);
+      const indexAssets = assets.filter(a => a.type === "INDEX");
+      if (!indexAssets.length) {
+        indexLiveOk = true;
+        updateStatus();
+        return;
+      }
+      fetchAllIndices();
+      indexPollTimer = setInterval(fetchAllIndices, 5000);
     }
 
     function connectEquity() {
@@ -2429,6 +2803,7 @@
     connectEquity();
     connectCrypto();
     connectPerp();
+    startIndexPolling();
   </script>
 </body>
 </html>
