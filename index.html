@@ -103,7 +103,7 @@
     .tag { font-size:10px; padding:2px 6px; border-radius:4px; background:var(--tag); color:var(--acc); font-weight:600; display:inline-flex; align-items:center; gap:4px; }
     .tag svg,.sess-pill svg,.smap-t svg { width:12px; height:12px; flex-shrink:0; }
     .tag.s-P { color:#f59e0b; } .tag.s-R { color:#10b981; } .tag.s-A { color:#a855f7; } .tag.s-O { color:#3b82f6; } .tag.s-C { color:#9ca3af; }
-    .tag.CRYPTO { color:#38bdf8; } .tag.PERP { color:#c084fc; } .tag.INDEX { color:#fb923c; } .tag.bell { color:var(--g); }
+    .tag.CRYPTO { color:#38bdf8; } .tag.PERP { color:#c084fc; } .tag.INDEX { color:#fb923c; } .tag.BINGX { color:#2dd4bf; } .tag.bell { color:var(--g); }
     .sub,.prev,.vol { font-size:11px; color:var(--muted); margin-top:2px; font-variant-numeric:tabular-nums; }
     .pos-s { font-size:11px; margin-top:2px; font-variant-numeric:tabular-nums; }
     .p-col { text-align:right; }
@@ -189,18 +189,19 @@
     </div>
 
     <div id="v-asset">
-      <div style="font-size:12px;color:var(--muted);">الأسهم: NVDA — المؤشرات: SPX, NDX — سبوت: BTCUSDT — فيوتشر: BTCUSDC:</div>
+      <div style="font-size:12px;color:var(--muted);">اختر المصدر (Binance / BingX) والفئة ثم أدخل الرمز:</div>
       <div class="row-in">
-        <select id="newType"><option value="STOCK">سهم (STOCK)</option><option value="INDEX">مؤشر (INDEX)</option><option value="CRYPTO">سبوت (SPOT)</option><option value="PERP">فيوتشر (PERP)</option></select>
-        <input id="newSym" placeholder="SYMBOL" onkeydown="if(event.key==='Enter')addAsset()" />
+        <select id="newSrc" onchange="syncCatSel('newSrc','newType')"><option value="BINANCE">Binance</option><option value="BINGX">BingX</option></select>
+        <select id="newType"></select>
+        <input id="newSym" placeholder="SYMBOL (e.g. BTCUSDT / XAUUSD)" onkeydown="if(event.key==='Enter')addAsset()" />
         <button class="btn btn-acc" onclick="addAsset()">إضافة</button>
       </div>
       <div class="chips">
         <span style="font-size:11px;color:var(--muted);">مؤشرات سريعة:</span>
-        <button class="chip" onclick="addAsset('SPX','INDEX',true)">+ SPX</button>
-        <button class="chip" onclick="addAsset('NDX','INDEX',true)">+ NDX</button>
-        <button class="chip" onclick="addAsset('IXIC','INDEX',true)">+ IXIC</button>
-        <button class="chip" onclick="addAsset('DJI','INDEX',true)">+ DJI</button>
+        <button class="chip" onclick="addAsset('SPX','INDEX',true,'BINANCE')">+ SPX</button>
+        <button class="chip" onclick="addAsset('NDX','INDEX',true,'BINANCE')">+ NDX</button>
+        <button class="chip" onclick="addAsset('IXIC','INDEX',true,'BINANCE')">+ IXIC</button>
+        <button class="chip" onclick="addAsset('DJI','INDEX',true,'BINANCE')">+ DJI</button>
       </div>
     </div>
 
@@ -279,7 +280,8 @@
         <button type="button" class="pos-b on" id="insBelow" onclick="setInsPos('below')">▼ إضافة تحتها</button>
       </div>
       <div class="row-in">
-        <select id="insType"><option value="CRYPTO">سبوت (SPOT)</option><option value="PERP">فيوتشر (PERP)</option><option value="STOCK">سهم (STOCK)</option><option value="INDEX">مؤشر (INDEX)</option></select>
+        <select id="insSrc" onchange="syncCatSel('insSrc','insType')"><option value="BINANCE">Binance</option><option value="BINGX">BingX</option></select>
+        <select id="insType"></select>
         <input id="insSym" placeholder="e.g. XRPUSDT" onkeydown="if(event.key==='Enter')confirmIns()" />
         <button type="button" class="btn btn-acc" onclick="confirmIns()">إضافة</button>
       </div>
@@ -325,7 +327,43 @@
 
   <script src="https://s3.tradingview.com/tv.js"></script>
   <script>
-    const DEF_ASSETS = [{sym:"SPX",type:"INDEX"},{sym:"NDX",type:"INDEX"},{sym:"QBTZ",type:"STOCK"},{sym:"RGTZ",type:"STOCK"},{sym:"SMCI",type:"STOCK"},{sym:"RGTI",type:"STOCK"},{sym:"QBTS",type:"STOCK"},{sym:"RDW",type:"STOCK"},{sym:"CLSK",type:"STOCK"},{sym:"BTCUSDT",type:"CRYPTO"}];
+    const DEF_ASSETS = [{src:"BINANCE",sym:"SPX",type:"INDEX"},{src:"BINANCE",sym:"NDX",type:"INDEX"},{src:"BINANCE",sym:"QBTZ",type:"STOCK"},{src:"BINANCE",sym:"RGTZ",type:"STOCK"},{src:"BINANCE",sym:"SMCI",type:"STOCK"},{src:"BINANCE",sym:"RGTI",type:"STOCK"},{src:"BINANCE",sym:"QBTS",type:"STOCK"},{src:"BINANCE",sym:"RDW",type:"STOCK"},{src:"BINANCE",sym:"CLSK",type:"STOCK"},{src:"BINANCE",sym:"BTCUSDT",type:"CRYPTO"}];
+    const CAT_BY_SRC = {
+      BINANCE: [
+        ["STOCK", "سهم (STOCK)"],
+        ["INDEX", "مؤشر (INDEX)"],
+        ["CRYPTO", "سبوت (SPOT)"],
+        ["PERP", "فيوتشر (PERP)"]
+      ],
+      BINGX: [
+        ["CRYPTO", "كريبتو سبوت (Spot)"],
+        ["PERP", "كريبتو دائم 24/7 (Perp)"],
+        ["ALPACA", "أسهم سبوت Alpaca"],
+        ["STK_PERP", "أسهم دائم 24/7 (Perp)"],
+        ["IDX_245", "مؤشرات 24/5 حقيقي"],
+        ["IDX_PERP", "مؤشرات دائم 24/7 (Perp)"],
+        ["FX_245", "فوركس 24/5 حقيقي"],
+        ["FX_PERP", "فوركس دائم 24/7 (Perp)"],
+        ["MET_245", "معادن 24/5 حقيقي"],
+        ["MET_PERP", "معادن دائم 24/7 (Perp)"]
+      ]
+    };
+    const PERP_TYPES = new Set(["PERP", "STK_PERP", "IDX_PERP", "FX_PERP", "MET_PERP"]);
+    const BINGX_SWAP_TYPES = new Set(["PERP", "STK_PERP", "IDX_PERP", "FX_PERP", "MET_PERP"]);
+    const CAT_META = {
+      STOCK:    { ar: "سهم",              badge: "STOCK",   sub: "Binance Stocks" },
+      INDEX:    { ar: "مؤشر",             badge: "INDEX",   sub: "Market Index" },
+      CRYPTO:   { ar: "سبوت",             badge: "24H Spot",sub: "Spot" },
+      PERP:     { ar: "عقد دائم 24/7",    badge: "Perp 24/7",sub: "Perpetual 24/7" },
+      ALPACA:   { ar: "أسهم Alpaca",      badge: "Alpaca",  sub: "Alpaca Spot Equity" },
+      STK_PERP: { ar: "أسهم دائم 24/7",   badge: "Stk Perp",sub: "Equity Perp 24/7" },
+      IDX_245:  { ar: "مؤشرات 24/5",      badge: "24/5 Live",sub: "Real 24/5 Index" },
+      IDX_PERP: { ar: "مؤشرات دائم 24/7",  badge: "Idx Perp",sub: "Index Perp 24/7" },
+      FX_245:   { ar: "فوركس 24/5",       badge: "24/5 Live",sub: "Real 24/5 Forex" },
+      FX_PERP:  { ar: "فوركس دائم 24/7",   badge: "FX Perp", sub: "Forex Perp 24/7" },
+      MET_245:  { ar: "معادن 24/5",       badge: "24/5 Live",sub: "Real 24/5 Metals" },
+      MET_PERP: { ar: "معادن دائم 24/7",   badge: "Met Perp",sub: "Metals Perp 24/7" }
+    };
     const IDX_META = {
       SPX:{y:"^GSPC",tv:"SP:SPX",n:"S&P 500 Index"}, GSPC:{y:"^GSPC",tv:"SP:SPX",n:"S&P 500 Index"},
       NDX:{y:"^NDX",tv:"NASDAQ:NDX",n:"Nasdaq 100 Index"}, IXIC:{y:"^IXIC",tv:"NASDAQ:IXIC",n:"Nasdaq Composite"},
@@ -360,24 +398,43 @@
         hideSum = ld("watch_pnl_summary_hidden_v1", false), mkt = ld("watch_market_cache_v1", {});
 
     if (!Array.isArray(assets) || !assets.length) assets = DEF_ASSETS.slice();
+    assets = assets.map(a => ({ src: (a.src || "BINANCE").toUpperCase(), sym: String(a.sym || "").toUpperCase(), type: a.type || "CRYPTO" }));
     if (!Array.isArray(alerts)) alerts = [];
     if (!positions || typeof positions !== "object") positions = {};
     if (!Array.isArray(agenda)) agenda = [];
     if (!mkt || typeof mkt !== "object") mkt = {};
 
-    let wsEq, wsCr, wsPr, tEq, tCr, tPr, idxTimer, idxOk = false, audioCtx, curTvSym = "BINANCE:BTCUSDT",
+    let wsEq, wsCr, wsPr, wsBxSwap, wsBxSpot, tEq, tCr, tPr, tBxSwap, tBxSpot, pingBxSwap, pingBxSpot,
+        idxTimer, bxFeedTimer, idxOk = false, bxFeedOk = false, audioCtx, curTvSym = "BINANCE:BTCUSDT",
         tvOpen = false, smOpen = false, menuOpen = false, cacheT, insState = { idx: -1, sym: "", pos: "below" },
         lp = { t: null, x: 0, y: 0, fired: false, el: null }, drag = { active: false, s: -1, e: -1, sy: 0 };
 
     const listEl = document.getElementById("list"), toastEl = document.getElementById("toast");
     const p2 = n => String(n).padStart(2, "0");
-    const typeAr = t => ({ STOCK: "سهم", INDEX: "مؤشر", PERP: "فيوتشر", CRYPTO: "سبوت" }[t] || "سبوت");
+    const assetKey = a => `${a.src}:${a.type}:${a.sym}`;
+    const isPerpType = t => PERP_TYPES.has(t);
+    const catAr = t => CAT_META[t]?.ar || t;
     const normIdx = s => { s = (s||"").trim().toUpperCase().replace(/^\^/,""); return ["GSPC","SP500","S&P500"].includes(s)?"SPX":["NASDAQ","NAS100","USTEC"].includes(s)?"NDX":s; };
+    const toBingxPair = s => {
+      const clean = (s || "").trim().toUpperCase().replace(/\.P$/, "");
+      if (clean.includes("-")) return clean;
+      for (const q of ["USDT", "USDC", "USD"]) {
+        if (clean.length > q.length && clean.endsWith(q)) return clean.slice(0, -q.length) + "-" + q;
+      }
+      return clean;
+    };
     const fmtN = n => { n = parseFloat(n); return isNaN(n)?"---":Math.abs(n)>=1000?n.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2}):Math.abs(n)<10?n.toFixed(3):n.toFixed(2); };
     const fmtV = v => { v = parseFloat(v); return isNaN(v)||v<=0?"":v>=1e9?(v/1e9).toFixed(2)+"B":v>=1e6?(v/1e6).toFixed(2)+"M":v>=1e3?(v/1e3).toFixed(1)+"K":v.toFixed(0); };
-    const fmtP = (t, p) => !p ? "---" : (t === "INDEX" ? fmtN(p) : "$" + fmtN(p));
+    const fmtP = (t, p) => !p ? "---" : (t === "INDEX" || t === "IDX_245" || t === "IDX_PERP" || t === "FX_245" || t === "FX_PERP" ? fmtN(p) : "$" + fmtN(p));
     const showToast = msg => { document.getElementById("toastTxt").textContent = msg; toastEl.classList.add("show"); };
     const saveCache = () => { if (!cacheT) cacheT = setTimeout(() => { cacheT = null; sv("watch_market_cache_v1", mkt); }, 1500); };
+
+    function syncCatSel(srcSelId, typeSelId, preferredType) {
+      const srcEl = document.getElementById(srcSelId), typeEl = document.getElementById(typeSelId);
+      const list = CAT_BY_SRC[srcEl.value] || CAT_BY_SRC.BINANCE;
+      typeEl.innerHTML = list.map(([val, lbl]) => `<option value="${val}">${lbl}</option>`).join("");
+      if (preferredType && list.some(([val]) => val === preferredType)) typeEl.value = preferredType;
+    }
 
     function unlockAudio() {
       if (!audioCtx && (window.AudioContext || window.webkitAudioContext)) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
@@ -416,7 +473,7 @@
     function switchTab(t) {
       document.querySelectorAll(".tab").forEach(b => b.classList.toggle("on", b.dataset.t === t));
       ["asset","portfolio","alert","agenda","backup"].forEach(k => document.getElementById("v-" + k).style.display = k === t ? "block" : "none");
-      if (t === "asset") newSym.focus();
+      if (t === "asset") { syncCatSel("newSrc", "newType"); newSym.focus(); }
       if (t === "portfolio") { fillSel("posAsset"); syncPosSideVis(); renderPos(); }
       if (t === "alert") { fillSel("alAsset"); renderAlerts(); }
       if (t === "agenda") { renderTvCal(); renderAgenda(); }
@@ -424,43 +481,47 @@
     }
     function fillSel(id) {
       const s = document.getElementById(id);
-      s.innerHTML = assets.map(a => `<option value="${a.type}:${a.sym}">${a.sym} (${typeAr(a.type)})</option>`).join("");
+      s.innerHTML = assets.map(a => `<option value="${assetKey(a)}">${a.sym} • ${a.src} (${catAr(a.type)})</option>`).join("");
     }
     function syncPosSideVis() {
-      const isPerp = (posAsset.value || "").startsWith("PERP:");
-      posSide.style.display = isPerp ? "" : "none";
-      if (!isPerp) posSide.value = "LONG";
+      const parts = (posAsset.value || "").split(":");
+      const t = parts[1] || "";
+      const perp = isPerpType(t);
+      posSide.style.display = perp ? "" : "none";
+      if (!perp) posSide.value = "LONG";
     }
 
-    function reconnectAll(type) {
-      if (!type || type === "STOCK") connectEq();
-      if (!type || type === "CRYPTO") connectCr();
-      if (!type || type === "PERP") connectPr();
-      if (!type || type === "INDEX") startIdx();
+    function reconnectAll(src) {
+      if (!src || src === "BINANCE") { connectEq(); connectCr(); connectPr(); startIdx(); }
+      if (!src || src === "BINGX") { connectBingxSwap(); connectBingxSpot(); startBingxFeed(); }
     }
-    function addAsset(rawSym, rawType, prepend = false) {
+    function addAsset(rawSym, rawType, prepend = false, rawSrc) {
       unlockAudio();
+      const src = (rawSrc || newSrc.value || "BINANCE").toUpperCase();
       const type = rawType || newType.value;
       let sym = (rawSym || newSym.value).trim().toUpperCase().replace(/\.P$/, "");
       if (!sym) return;
       if (type === "INDEX") sym = normIdx(sym);
-      if (assets.some(a => a.sym === sym && a.type === type)) return;
-      if (prepend) assets.unshift({ sym, type }); else assets.push({ sym, type });
+      if (assets.some(a => a.src === src && a.sym === sym && a.type === type)) return;
+      const item = { src, sym, type };
+      if (prepend) assets.unshift(item); else assets.push(item);
       if (!rawSym) newSym.value = "";
-      sv("watch_assets_v1", assets); renderList(); reconnectAll(type);
+      sv("watch_assets_v1", assets); renderList(); reconnectAll(src);
     }
-    function removeAsset(sym, type) {
-      unlockAudio(); const k = `${type}:${sym}`;
-      assets = assets.filter(a => !(a.sym === sym && a.type === type));
+    function removeAsset(src, sym, type) {
+      unlockAudio();
+      const k = `${src}:${type}:${sym}`;
+      assets = assets.filter(a => !(a.src === src && a.sym === sym && a.type === type));
       delete mkt[k]; delete positions[k];
       sv("watch_assets_v1", assets); sv("watch_positions_v1", positions); saveCache();
-      renderList(); renderPos(); updTotPnl(); reconnectAll(type);
+      renderList(); renderPos(); updTotPnl(); reconnectAll(src);
     }
 
     function savePos() {
       unlockAudio();
-      const key = posAsset.value, isPerp = (key || "").startsWith("PERP:"), side = isPerp ? posSide.value : "LONG",
-            entry = parseFloat(posEntry.value), mIn = parseFloat(posMargin.value), lIn = parseFloat(posLev.value), qIn = parseFloat(posQty.value);
+      const key = posAsset.value, t = (key || "").split(":")[1] || "", perp = isPerpType(t),
+            side = perp ? posSide.value : "LONG", entry = parseFloat(posEntry.value),
+            mIn = parseFloat(posMargin.value), lIn = parseFloat(posLev.value), qIn = parseFloat(posQty.value);
       if (!key || isNaN(entry) || entry <= 0) return showToast("⚠️ أدخل Entry Price صحيح");
       const okML = !isNaN(mIn) && mIn > 0 && !isNaN(lIn) && lIn > 0, okQ = !isNaN(qIn) && qIn > 0;
       if (!okML && !okQ) return showToast("⚠️ أدخل Margin والرافعة معاً، أو Qty");
@@ -475,11 +536,11 @@
     function calcPnl(key, p) {
       const pos = positions[key], price = parseFloat(p);
       if (!pos || !pos.entry || !pos.qty || !price) return null;
-      const isPerp = key.startsWith("PERP:"), side = isPerp ? pos.side : "LONG";
+      const t = key.split(":")[1] || "", perp = isPerpType(t), side = perp ? pos.side : "LONG";
       const pnlUsd = side === "SHORT" ? (pos.entry - price) * pos.qty : (price - pos.entry) * pos.qty;
       const hasM = pos.margin > 0;
       const pnlPct = hasM ? (pnlUsd / pos.margin) * 100 : ((side === "SHORT" ? pos.entry - price : price - pos.entry) / pos.entry) * 100;
-      return { pnlUsd, pnlPct, basis: hasM ? pos.margin : pos.entry * pos.qty, side, lev: pos.leverage, hasM, isPerp };
+      return { pnlUsd, pnlPct, basis: hasM ? pos.margin : pos.entry * pos.qty, side, lev: pos.leverage, hasM, isPerp: perp };
     }
     function pnlHtml(r) {
       if (!r) return "";
@@ -490,9 +551,9 @@
     function renderPos() {
       const entries = Object.entries(positions); posCnt.textContent = entries.length;
       posList.innerHTML = entries.length ? entries.map(([k, v]) => {
-        const [t, s] = k.split(":"), r = calcPnl(k, mkt[k]?.price), isPerp = t === "PERP";
-        const dirBadge = isPerp ? `<span class="side ${v.side}">${v.side}</span>` : "";
-        return `<div class="sub-row"><div><b>${s}</b> <span style="color:var(--muted);font-size:10px;">(${typeAr(t)})</span> ${dirBadge}
+        const [src, t, s] = k.split(":"), r = calcPnl(k, mkt[k]?.price), perp = isPerpType(t);
+        const dirBadge = perp ? `<span class="side ${v.side}">${v.side}</span>` : "";
+        return `<div class="sub-row"><div><b>${s}</b> <span style="color:var(--muted);font-size:10px;">(${src} • ${catAr(t)})</span> ${dirBadge}
           <div class="sub">${v.margin ? "Margin: $" + fmtN(v.margin) + " • " : ""}${v.lev ? v.lev + "x • " : ""}Qty: ${Number(v.qty).toFixed(4)} • Entry: $${fmtN(v.entry)}</div>
           <div style="margin-top:3px;">${r ? pnlHtml(r) : `<span class="sub">Waiting...</span>`}</div></div>
           <button class="btn btn-sm btn-del" onclick="delete positions['${k}'];sv('watch_positions_v1',positions);renderPos();renderList();updTotPnl();">حذف</button></div>`;
@@ -509,16 +570,16 @@
 
     function addAlert() {
       unlockAudio();
-      const assetKey = alAsset.value, dir = alDir.value, targetPrice = parseFloat(alPrice.value);
-      if (!assetKey || isNaN(targetPrice) || targetPrice <= 0) return;
-      alerts.push({ id: Date.now(), assetKey, dir, targetPrice, triggered: false });
+      const key = alAsset.value, dir = alDir.value, targetPrice = parseFloat(alPrice.value);
+      if (!key || isNaN(targetPrice) || targetPrice <= 0) return;
+      alerts.push({ id: Date.now(), assetKey: key, dir, targetPrice, triggered: false });
       alPrice.value = ""; sv("watch_alerts_v1", alerts); renderList(); renderAlerts();
     }
     function renderAlerts() {
       alCnt.textContent = alerts.length;
       alList.innerHTML = alerts.length ? alerts.map(a => {
-        const [t, s] = a.assetKey.split(":");
-        return `<div class="sub-row"><div><b>${s}</b> <span style="color:var(--muted);font-size:10px;">(${typeAr(t)})</span> ${a.dir === "gte" ? "≥" : "≤"} <b>$${fmtN(a.targetPrice)}</b>
+        const [src, t, s] = a.assetKey.split(":");
+        return `<div class="sub-row"><div><b>${s}</b> <span style="color:var(--muted);font-size:10px;">(${src} • ${catAr(t)})</span> ${a.dir === "gte" ? "≥" : "≤"} <b>$${fmtN(a.targetPrice)}</b>
           <span class="st-pill ${a.triggered ? "st-off" : "st-on"}">${a.triggered ? "تم التنبيه" : "نشط"}</span></div>
           <div style="display:flex;gap:4px;">${a.triggered ? `<button class="btn btn-sm" onclick="alerts.find(x=>x.id===${a.id}).triggered=false;sv('watch_alerts_v1',alerts);renderList();renderAlerts();">إعادة</button>` : ""}
           <button class="btn btn-sm btn-del" onclick="alerts=alerts.filter(x=>x.id!==${a.id});sv('watch_alerts_v1',alerts);renderList();renderAlerts();">حذف</button></div></div>`;
@@ -531,8 +592,8 @@
         if (a.assetKey !== key || a.triggered) return;
         if ((a.dir === "gte" && price >= a.targetPrice) || (a.dir === "lte" && price <= a.targetPrice)) {
           a.triggered = true; hitAny = true;
-          const [t, s] = key.split(":"), unit = t === "INDEX" ? "" : "$";
-          const msg = `🔔 ${s}: ${unit}${fmtN(price)} ${a.dir === "gte" ? "≥" : "≤"} ${unit}${fmtN(a.targetPrice)}`;
+          const [src, t, s] = key.split(":"), unit = (t === "INDEX" || t === "IDX_245" || t === "IDX_PERP" || t === "FX_245" || t === "FX_PERP") ? "" : "$";
+          const msg = `🔔 ${s} (${src}): ${unit}${fmtN(price)} ${a.dir === "gte" ? "≥" : "≤"} ${unit}${fmtN(a.targetPrice)}`;
           showToast(msg); beep();
           if ("Notification" in window && Notification.permission === "granted") try { new Notification(s, { body: msg }); } catch(_){}
         }
@@ -653,7 +714,8 @@
         try {
           const d = JSON.parse(e.target.result).data || JSON.parse(e.target.result);
           if (!Array.isArray(d.watch_assets_v1)) return showToast("❌ ملف غير صالح");
-          assets = d.watch_assets_v1; alerts = d.watch_alerts_v1 || []; positions = d.watch_positions_v1 || {}; agenda = d.watch_agenda_v1 || [];
+          assets = d.watch_assets_v1.map(a => ({ src: (a.src || "BINANCE").toUpperCase(), sym: String(a.sym || "").toUpperCase(), type: a.type || "CRYPTO" }));
+          alerts = d.watch_alerts_v1 || []; positions = d.watch_positions_v1 || {}; agenda = d.watch_agenda_v1 || [];
           theme = d.watch_theme_v1 || theme; soundOn = d.watch_sound_v1 ?? soundOn; hideTb = d.watch_hide_toolbar_v1 ?? hideTb;
           activeTf = String(d.watch_active_tf_v1 || activeTf); hideSum = d.watch_pnl_summary_hidden_v1 ?? hideSum;
           ["watch_assets_v1","watch_alerts_v1","watch_positions_v1","watch_agenda_v1","watch_theme_v1","watch_sound_v1","watch_hide_toolbar_v1","watch_active_tf_v1","watch_pnl_summary_hidden_v1"].forEach(k => localStorage.removeItem(k));
@@ -665,22 +727,25 @@
       r.readAsText(f);
     }
 
-    function toTvSym(sym, type) {
+    function toTvSym(sym, type, src) {
       const s = (sym || "").trim().toUpperCase(); if (!s) return "BINANCE:BTCUSDT";
       if (s.includes(":")) return s;
-      if (type === "INDEX") return IDX_META[normIdx(s)]?.tv || `TVC:${normIdx(s)}`;
-      if (type === "PERP") return s.endsWith(".P") ? `BINANCE:${s}` : `BINANCE:${s}.P`;
-      return type === "CRYPTO" ? `BINANCE:${s}` : s;
+      if (type === "INDEX" || type === "IDX_245" || type === "IDX_PERP") return IDX_META[normIdx(s)]?.tv || `TVC:${normIdx(s)}`;
+      if (type === "FX_245" || type === "FX_PERP") return `FX:${s.replace(/[^A-Z]/g, "")}`;
+      if (type === "MET_245" || type === "MET_PERP") return `OANDA:${s.replace(/[^A-Z]/g, "")}`;
+      const bx = (src || "").toUpperCase() === "BINGX";
+      if (isPerpType(type)) return s.endsWith(".P") ? `${bx ? "BINGX" : "BINANCE"}:${s}` : `${bx ? "BINGX" : "BINANCE"}:${s}.P`;
+      return (type === "CRYPTO" || type === "SPOT") ? `${bx ? "BINGX" : "BINANCE"}:${s}` : s;
     }
     function mountTv(tvSym) {
       tvBox.innerHTML = ""; if (!window.TradingView?.widget) return;
       const id = "tv_" + Date.now(), d = document.createElement("div"); d.id = id; d.style.width = d.style.height = "100%"; tvBox.appendChild(d);
       new TradingView.widget({ container_id: id, autosize: true, symbol: tvSym, interval: activeTf, timezone: "Etc/UTC", theme, style: "1", locale: "en", allow_symbol_change: true, hide_side_toolbar: hideTb, withdateranges: true, studies: [] });
     }
-    function openTv(sym, type) {
+    function openTv(sym, type, src) {
       if (listEl.classList.contains("edit") || lp.fired) { lp.fired = false; return; }
-      unlockAudio(); curTvSym = toTvSym(sym, type); tvSymIn.value = curTvSym; syncBtns();
-      tvTfs.innerHTML = TFS.map(tf => `<button class="tf ${activeTf===tf?"on":""}" onclick="activeTf='${tf}';sv('watch_active_tf_v1',activeTf);openTv('${sym}','${type}')">${tf.endsWith("D")||tf.endsWith("W")?tf:(+tf>=60&&+tf%60===0?+tf/60+"h":tf+"m")}</button>`).join("");
+      unlockAudio(); curTvSym = toTvSym(sym, type, src); tvSymIn.value = curTvSym; syncBtns();
+      tvTfs.innerHTML = TFS.map(tf => `<button class="tf ${activeTf===tf?"on":""}" onclick="activeTf='${tf}';sv('watch_active_tf_v1',activeTf);openTv('${sym}','${type}','${src || ""}')">${tf.endsWith("D")||tf.endsWith("W")?tf:(+tf>=60&&+tf%60===0?+tf/60+"h":tf+"m")}</button>`).join("");
       tvModal.classList.add("show"); tvOpen = true; mountTv(curTvSym);
     }
     function applyTvSym() { const r = tvSymIn.value.trim().toUpperCase(); if (!r) return; curTvSym = r.includes(":") ? r : IDX_META[normIdx(r)]?.tv || (/US(DT|C)(\.P)?$/.test(r) ? `BINANCE:${r}` : r); tvSymIn.value = curTvSym; mountTv(curTvSym); }
@@ -697,16 +762,20 @@
     function pUp() { if (lp.t) clearTimeout(lp.t); else { lp.el?.classList.remove("lp"); lp.el = null; } }
     function openIns(i, pos) {
       const a = assets[i]; if (!a) return; unlockAudio(); insState = { idx: i, sym: a.sym, pos };
-      insTarget.textContent = `${a.sym} (${typeAr(a.type)})`; setInsPos(pos); insSym.value = ""; insModal.classList.add("show"); setTimeout(() => insSym.focus(), 60);
+      insTarget.textContent = `${a.sym} • ${a.src} (${catAr(a.type)})`; setInsPos(pos);
+      insSrc.value = a.src || "BINANCE";
+      syncCatSel("insSrc", "insType", a.type);
+      insSym.value = ""; insModal.classList.add("show"); setTimeout(() => insSym.focus(), 60);
     }
     function setInsPos(pos) { insState.pos = pos; insAbove.classList.toggle("on", pos === "above"); insBelow.classList.toggle("on", pos === "below"); }
     function closeIns() { insModal.classList.remove("show"); setTimeout(() => lp.fired = false, 120); }
     function confirmIns() {
+      const src = (insSrc.value || "BINANCE").toUpperCase();
       const type = insType.value; let sym = insSym.value.trim().toUpperCase().replace(/\.P$/, ""); if (!sym) return;
       if (type === "INDEX") sym = normIdx(sym);
-      if (assets.some(a => a.sym === sym && a.type === type)) { closeIns(); return; }
-      assets.splice(insState.pos === "above" ? insState.idx : insState.idx + 1, 0, { sym, type });
-      sv("watch_assets_v1", assets); renderList(); reconnectAll(type); closeIns();
+      if (assets.some(a => a.src === src && a.sym === sym && a.type === type)) { closeIns(); return; }
+      assets.splice(insState.pos === "above" ? insState.idx : insState.idx + 1, 0, { src, sym, type });
+      sv("watch_assets_v1", assets); renderList(); reconnectAll(src); closeIns();
     }
 
     function toggleEdit() { unlockAudio(); clrLp(); const on = listEl.classList.toggle("edit"); editBtn.classList.toggle("on", on); editBtn.textContent = on ? "✓ إنهاء الترتيب" : "تعديل / ترتيب"; }
@@ -731,19 +800,25 @@
     function renderList() {
       const sc = sessCode();
       listEl.innerHTML = assets.map((a, i) => {
-        const k = `${a.type}:${a.sym}`, d = mkt[k] || {}, p = parseFloat(d.price || 0), chg = parseFloat(d.chg || 0),
+        const k = assetKey(a), d = mkt[k] || {}, p = parseFloat(d.price || 0), chg = parseFloat(d.chg || 0),
               bCls = chg > 0 ? "up" : chg < 0 ? "down" : "", sgn = chg > 0 ? "+" : "", r = calcPnl(k, p),
               hasAl = alerts.some(x => x.assetKey === k && !x.triggered),
-              tag = a.type === "STOCK" ? `<span class="tag s-tag ${S_META[sc].c}">${S_META[sc].ic}<span>${S_META[sc].l}</span></span>` : `<span class="tag ${a.type}">${a.type === "CRYPTO" ? "24H Spot" : a.type === "PERP" ? "24H Perp" : "INDEX"}</span>`,
-              sub = a.type === "STOCK" ? (d.bid && d.ask ? `Bid $${fmtN(d.bid)} / Ask $${fmtN(d.ask)}` : "Binance Stocks") : a.type === "INDEX" ? (IDX_META[normIdx(a.sym)]?.n || "Market Index") : a.type === "PERP" ? "Binance Perpetual" : "Binance Spot",
-              prev = (a.type === "STOCK" || a.type === "INDEX") && d.pc ? `Prev: ${fmtP(a.type, d.pc)}` : "",
-              vol = (a.type === "CRYPTO" || a.type === "PERP") && fmtV(d.vol) ? `Vol: $${fmtV(d.vol)}` : "";
+              cm = CAT_META[a.type] || { badge: a.type, sub: a.src };
+        const tag = (a.src === "BINANCE" && a.type === "STOCK")
+          ? `<span class="tag s-tag ${S_META[sc].c}">${S_META[sc].ic}<span>${S_META[sc].l}</span></span>`
+          : `<span class="tag ${a.src === "BINGX" ? "BINGX" : a.type}">${a.src === "BINGX" ? "BingX • " + cm.badge : cm.badge}</span>`;
+        const idxName = a.type === "INDEX" ? (IDX_META[normIdx(a.sym)]?.n || "Market Index") : cm.sub;
+        const sub = (a.src === "BINANCE" && a.type === "STOCK")
+          ? (d.bid && d.ask ? `Bid $${fmtN(d.bid)} / Ask $${fmtN(d.ask)}` : "Binance Stocks")
+          : (d.sub || idxName);
+        const prev = (a.type === "STOCK" || a.type === "INDEX" || a.type === "IDX_245" || a.type === "FX_245" || a.type === "MET_245") && d.pc ? `Prev: ${fmtP(a.type, d.pc)}` : "";
+        const vol = (a.type === "CRYPTO" || a.type === "PERP" || isPerpType(a.type)) && fmtV(d.vol) ? `Vol: $${fmtV(d.vol)}` : "";
         return `<div class="item ${hasAl ? "alerted" : ""}" id="row-${k}" onpointerdown="pDown(event,${i})" onpointermove="pMove(event)" onpointerup="pUp()" onpointercancel="clrLp()" oncontextmenu="if(!listEl.classList.contains('edit')){event.preventDefault();openIns(${i},'below');}">
           <div class="sym-w">
             <div class="handle" ontouchstart="tStart(event,${i})">⋮⋮</div>
             <div class="ed-c"><button class="mv" onclick="moveA(${i},-1)" ${i===0?"disabled":""}>▲</button><button class="mv" onclick="moveA(${i},1)" ${i===assets.length-1?"disabled":""}>▼</button></div>
-            <button class="del" onclick="removeAsset('${a.sym}','${a.type}')">حذف</button>
-            <div><div class="sym" onclick="openTv('${a.sym}','${a.type}')">${a.sym} ${tag} ${hasAl ? `<span class="tag bell">🔔</span>` : ""}</div><div class="sub" id="sub-${k}">${sub}</div><div class="pos-s" id="pnl-${k}">${r ? pnlHtml(r) : ""}</div></div>
+            <button class="del" onclick="removeAsset('${a.src}','${a.sym}','${a.type}')">حذف</button>
+            <div><div class="sym" onclick="openTv('${a.sym}','${a.type}','${a.src}')">${a.sym} ${tag} ${hasAl ? `<span class="tag bell">🔔</span>` : ""}</div><div class="sub" id="sub-${k}">${sub}</div><div class="pos-s" id="pnl-${k}">${r ? pnlHtml(r) : ""}</div></div>
           </div>
           <div class="p-col"><div class="price" id="p-${k}">${fmtP(a.type, p)}</div><div class="prev" id="prev-${k}">${prev}</div><div class="vol" id="vol-${k}">${vol}</div></div>
           <div class="c-col"><div class="badge ${bCls}" id="b-${k}">${p ? sgn + chg.toFixed(2) + "%" : "0.00%"}</div></div></div>`;
@@ -751,49 +826,191 @@
     }
     function updRow(k, oldP) {
       const d = mkt[k], pEl = document.getElementById("p-" + k); if (!d || !pEl) return;
-      const t = k.split(":")[0], p = parseFloat(d.price);
+      const t = k.split(":")[1] || "", p = parseFloat(d.price);
       if (p) { pEl.textContent = fmtP(t, p); checkAlerts(k, p); const pnlEl = document.getElementById("pnl-" + k); if (pnlEl) { const r = calcPnl(k, p); pnlEl.innerHTML = r ? pnlHtml(r) : ""; } updTotPnl(); }
       if (d.pc) document.getElementById("prev-" + k).textContent = `Prev: ${fmtP(t, d.pc)}`;
       if (t !== "STOCK" && t !== "INDEX") document.getElementById("vol-" + k).textContent = fmtV(d.vol) ? `Vol: $${fmtV(d.vol)}` : "";
-      if (t === "STOCK" && d.bid && d.ask) document.getElementById("sub-" + k).textContent = `Bid $${fmtN(d.bid)} / Ask $${fmtN(d.ask)}`;
+      if (d.sub) document.getElementById("sub-" + k).textContent = d.sub;
+      else if (t === "STOCK" && d.bid && d.ask) document.getElementById("sub-" + k).textContent = `Bid $${fmtN(d.bid)} / Ask $${fmtN(d.ask)}`;
       if (d.chg !== undefined && !isNaN(+d.chg)) { const c = +d.chg, b = document.getElementById("b-" + k); b.className = "badge " + (c > 0 ? "up" : c < 0 ? "down" : ""); b.textContent = (c > 0 ? "+" : "") + c.toFixed(2) + "%"; }
       if (oldP && p && p !== +oldP) { const row = document.getElementById("row-" + k), cls = p > +oldP ? "f-up" : "f-dn"; row?.classList.add(cls); setTimeout(() => row?.classList.remove(cls), 280); }
     }
     function setMktVal(k, patch) { const old = mkt[k]?.price; mkt[k] = { ...mkt[k], ...patch }; updRow(k, old); saveCache(); }
     function updFoot() {
-      const hS = assets.some(a => a.type === "STOCK"), hC = assets.some(a => a.type === "CRYPTO"), hP = assets.some(a => a.type === "PERP"), hI = assets.some(a => a.type === "INDEX");
-      const eqLive = hS && wsEq?.readyState === 1, crLive = hC && wsCr?.readyState === 1, prLive = hP && wsPr?.readyState === 1, ixLive = hI && idxOk;
-      const anyLive = eqLive || crLive || prLive || ixLive;
-      const allLive = (!hS || eqLive) && (!hC || crLive) && (!hP || prLive) && (!hI || ixLive);
+      const hS = assets.some(a => a.src === "BINANCE" && a.type === "STOCK");
+      const hC = assets.some(a => a.src === "BINANCE" && a.type === "CRYPTO");
+      const hP = assets.some(a => a.src === "BINANCE" && a.type === "PERP");
+      const hI = assets.some(a => a.src === "BINANCE" && a.type === "INDEX");
+      const hBxSwap = assets.some(a => a.src === "BINGX" && BINGX_SWAP_TYPES.has(a.type));
+      const hBxSpot = assets.some(a => a.src === "BINGX" && !BINGX_SWAP_TYPES.has(a.type));
+      const eqLive = hS && wsEq?.readyState === 1;
+      const crLive = hC && wsCr?.readyState === 1;
+      const prLive = hP && wsPr?.readyState === 1;
+      const ixLive = hI && idxOk;
+      const bxSwapLive = hBxSwap && wsBxSwap?.readyState === 1;
+      const bxSpotLive = hBxSpot && (wsBxSpot?.readyState === 1 || bxFeedOk);
+      const anyLive = eqLive || crLive || prLive || ixLive || bxSwapLive || bxSpotLive;
+      const allLive = (!hS || eqLive) && (!hC || crLive) && (!hP || prLive) && (!hI || ixLive) && (!hBxSwap || bxSwapLive) && (!hBxSpot || bxSpotLive);
       dot.classList.toggle("live", anyLive);
-      foot.textContent = allLive ? "متصل لحظياً ببث Binance + المؤشرات" : anyLive ? "متصل جزئياً (جاري إكمال بقية المصادر...)" : "جاري الاتصال...";
+      foot.textContent = allLive ? "متصل لحظياً ببث Binance + BingX + المؤشرات" : anyLive ? "متصل جزئياً (جاري إكمال بقية المصادر...)" : "جاري الاتصال...";
     }
 
+    async function decodeBxMsg(raw) {
+      if (typeof raw === "string") return raw;
+      const buf = raw instanceof ArrayBuffer ? raw : await raw.arrayBuffer();
+      if (typeof DecompressionStream === "function") {
+        const ds = new DecompressionStream("gzip");
+        const stream = new Blob([buf]).stream().pipeThrough(ds);
+        return await new Response(stream).text();
+      }
+      return new TextDecoder().decode(buf);
+    }
+
+    function connectBingxSwap() {
+      if (wsBxSwap) { wsBxSwap.onclose = null; wsBxSwap.close(); }
+      clearTimeout(tBxSwap); clearInterval(pingBxSwap);
+      const list = assets.filter(a => a.src === "BINGX" && BINGX_SWAP_TYPES.has(a.type));
+      if (!list.length) return updFoot();
+      wsBxSwap = new WebSocket("wss://open-api-swap.bingx.com/swap-market");
+      wsBxSwap.binaryType = "arraybuffer";
+      wsBxSwap.onopen = () => {
+        updFoot();
+        list.forEach((a, idx) => {
+          const pair = toBingxPair(a.sym);
+          wsBxSwap.send(JSON.stringify({ id: "bx_s_" + idx + "_" + Date.now(), reqType: "sub", dataType: `${pair}@ticker` }));
+        });
+        pingBxSwap = setInterval(() => {
+          if (wsBxSwap?.readyState === 1) wsBxSwap.send("Ping");
+        }, 20000);
+      };
+      wsBxSwap.onmessage = async ev => {
+        const txt = await decodeBxMsg(ev.data);
+        if (txt === "Ping" || txt === "ping") {
+          if (wsBxSwap?.readyState === 1) wsBxSwap.send(txt === "ping" ? "pong" : "Pong");
+          return;
+        }
+        try {
+          const msg = JSON.parse(txt);
+          const d = msg?.data;
+          if (!d) return;
+          const pair = String(d.s || msg.dataType || "").split("@")[0].toUpperCase();
+          const p = parseFloat(d.c ?? d.lastPrice ?? d.p);
+          if (isNaN(p) || p <= 0) return;
+          const chgRaw = parseFloat(d.P ?? d.priceChangePercent);
+          const openP = parseFloat(d.o ?? d.openPrice);
+          const chg = !isNaN(chgRaw) ? chgRaw : (openP > 0 ? ((p - openP) / openP) * 100 : 0);
+          const vol = parseFloat(d.q ?? d.quoteVolume ?? d.v ?? d.volume ?? 0);
+          list.forEach(a => {
+            if (toBingxPair(a.sym) === pair) {
+              setMktVal(assetKey(a), { price: p, vol: vol > 0 ? vol : mkt[assetKey(a)]?.vol, chg });
+            }
+          });
+        } catch (_) {}
+      };
+      wsBxSwap.onclose = () => { clearInterval(pingBxSwap); updFoot(); tBxSwap = setTimeout(connectBingxSwap, 2500); };
+    }
+
+    function connectBingxSpot() {
+      if (wsBxSpot) { wsBxSpot.onclose = null; wsBxSpot.close(); }
+      clearTimeout(tBxSpot); clearInterval(pingBxSpot);
+      const list = assets.filter(a => a.src === "BINGX" && a.type === "CRYPTO");
+      if (!list.length) return updFoot();
+      wsBxSpot = new WebSocket("wss://open-api-ws.bingx.com/market");
+      wsBxSpot.binaryType = "arraybuffer";
+      wsBxSpot.onopen = () => {
+        updFoot();
+        list.forEach((a, idx) => {
+          const pair = toBingxPair(a.sym);
+          wsBxSwap && wsBxSpot.send(JSON.stringify({ id: "bx_sp_" + idx + "_" + Date.now(), reqType: "sub", dataType: `${pair}@ticker` }));
+        });
+        pingBxSpot = setInterval(() => {
+          if (wsBxSpot?.readyState === 1) wsBxSpot.send("Ping");
+        }, 20000);
+      };
+      wsBxSpot.onmessage = async ev => {
+        const txt = await decodeBxMsg(ev.data);
+        if (txt === "Ping" || txt === "ping") {
+          if (wsBxSpot?.readyState === 1) wsBxSpot.send(txt === "ping" ? "pong" : "Pong");
+          return;
+        }
+        try {
+          const msg = JSON.parse(txt);
+          const d = msg?.data;
+          if (!d) return;
+          const pair = String(d.s || msg.dataType || "").split("@")[0].toUpperCase();
+          const p = parseFloat(d.c ?? d.lastPrice ?? d.p);
+          if (isNaN(p) || p <= 0) return;
+          const chgRaw = parseFloat(d.P ?? d.priceChangePercent);
+          const openP = parseFloat(d.o ?? d.openPrice);
+          const chg = !isNaN(chgRaw) ? chgRaw : (openP > 0 ? ((p - openP) / openP) * 100 : 0);
+          const vol = parseFloat(d.q ?? d.quoteVolume ?? d.v ?? d.volume ?? 0);
+          list.forEach(a => {
+            if (toBingxPair(a.sym) === pair) {
+              setMktVal(assetKey(a), { price: p, vol: vol > 0 ? vol : mkt[assetKey(a)]?.vol, chg });
+            }
+          });
+        } catch (_) {}
+      };
+      wsBxSpot.onclose = () => { clearInterval(pingBxSpot); updFoot(); tBxSpot = setTimeout(connectBingxSpot, 2500); };
+    }
+
+    async function pollBingxNonSwap() {
+      const list = assets.filter(a => a.src === "BINGX" && !BINGX_SWAP_TYPES.has(a.type) && a.type !== "CRYPTO");
+      if (!list.length) { bxFeedOk = true; return updFoot(); }
+      let anyOk = false;
+      await Promise.all(list.map(async a => {
+        const pair = toBingxPair(a.sym);
+        const urls = [
+          `https://open-api.bingx.com/openApi/spot/v1/ticker/24hr?symbol=${encodeURIComponent(pair)}`,
+          `https://open-api.bingx.com/openApi/swap/v2/quote/ticker?symbol=${encodeURIComponent(pair)}`
+        ];
+        for (const u of urls) {
+          try {
+            const r = await fetch(u, { cache: "no-store" });
+            if (!r.ok) continue;
+            const j = await r.json();
+            const d = Array.isArray(j?.data) ? j.data[0] : j?.data;
+            const p = parseFloat(d?.lastPrice ?? d?.c ?? d?.price);
+            if (!isNaN(p) && p > 0) {
+              const chg = parseFloat(d?.priceChangePercent ?? d?.P ?? 0);
+              const vol = parseFloat(d?.quoteVolume ?? d?.volume ?? d?.q ?? 0);
+              setMktVal(assetKey(a), { price: p, vol: vol > 0 ? vol : undefined, chg: isNaN(chg) ? 0 : chg });
+              anyOk = true;
+              break;
+            }
+          } catch (_) {}
+        }
+      }));
+      bxFeedOk = anyOk;
+      updFoot();
+    }
+    function startBingxFeed() { clearInterval(bxFeedTimer); pollBingxNonSwap(); bxFeedTimer = setInterval(pollBingxNonSwap, 8000); }
+
     function connectEq() {
-      wsEq?.close(); clearTimeout(tEq); const syms = assets.filter(a => a.type === "STOCK").map(a => a.sym); if (!syms.length) return updFoot();
+      wsEq?.close(); clearTimeout(tEq); const syms = assets.filter(a => a.src === "BINANCE" && a.type === "STOCK").map(a => a.sym); if (!syms.length) return updFoot();
       wsEq = new WebSocket("wss://nbstream.binance.com/equity/stream");
       wsEq.onopen = () => { updFoot(); wsEq.send(JSON.stringify({ method: "SUBSCRIBE", params: ["price", ...syms.map(s => s + "@quote")], id: 1 })); };
       wsEq.onmessage = ev => {
         const d = JSON.parse(ev.data).data || JSON.parse(ev.data);
-        if (d.e === "price" && Array.isArray(d.rates)) d.rates.forEach(it => { if (!syms.includes(it.s)) return; const k = "STOCK:" + it.s, pc = it.pc || it.lrc || mkt[k]?.pc, p = it.p || mkt[k]?.price; setMktVal(k, { price: p, pc, chg: p && pc ? ((+p - +pc) / +pc) * 100 : mkt[k]?.chg }); });
-        if (d.s && syms.includes(d.s)) { const k = "STOCK:" + d.s, bid = d.bp || mkt[k]?.bid, ask = d.ap || mkt[k]?.ask, p = d.p || (bid && ask ? (+bid + +ask) / 2 : mkt[k]?.price), pc = d.pc || d.lrc || mkt[k]?.pc; setMktVal(k, { price: p, pc, bid, ask, chg: p && pc ? ((+p - +pc) / +pc) * 100 : mkt[k]?.chg }); }
+        if (d.e === "price" && Array.isArray(d.rates)) d.rates.forEach(it => { if (!syms.includes(it.s)) return; const k = "BINANCE:STOCK:" + it.s, pc = it.pc || it.lrc || mkt[k]?.pc, p = it.p || mkt[k]?.price; setMktVal(k, { price: p, pc, chg: p && pc ? ((+p - +pc) / +pc) * 100 : mkt[k]?.chg }); });
+        if (d.s && syms.includes(d.s)) { const k = "BINANCE:STOCK:" + d.s, bid = d.bp || mkt[k]?.bid, ask = d.ap || mkt[k]?.ask, p = d.p || (bid && ask ? (+bid + +ask) / 2 : mkt[k]?.price), pc = d.pc || d.lrc || mkt[k]?.pc; setMktVal(k, { price: p, pc, bid, ask, chg: p && pc ? ((+p - +pc) / +pc) * 100 : mkt[k]?.chg }); }
       };
       wsEq.onclose = () => { updFoot(); tEq = setTimeout(connectEq, 2500); };
     }
     function connectCr() {
-      wsCr?.close(); clearTimeout(tCr); const syms = assets.filter(a => a.type === "CRYPTO").map(a => a.sym.toLowerCase()); if (!syms.length) return updFoot();
+      wsCr?.close(); clearTimeout(tCr); const syms = assets.filter(a => a.src === "BINANCE" && a.type === "CRYPTO").map(a => a.sym.toLowerCase()); if (!syms.length) return updFoot();
       wsCr = new WebSocket("wss://stream.binance.com:9443/stream?streams=" + syms.map(s => s + "@miniTicker").join("/"));
       wsCr.onopen = updFoot;
-      wsCr.onmessage = ev => { const d = JSON.parse(ev.data).data; if (!d?.s) return; const c = +d.c, o = +d.o; setMktVal("CRYPTO:" + d.s, { price: c, vol: +d.q || +d.v, chg: o ? ((c - o) / o) * 100 : 0 }); };
+      wsCr.onmessage = ev => { const d = JSON.parse(ev.data).data; if (!d?.s) return; const c = +d.c, o = +d.o; setMktVal("BINANCE:CRYPTO:" + d.s, { price: c, vol: +d.q || +d.v, chg: o ? ((c - o) / o) * 100 : 0 }); };
       wsCr.onclose = () => { updFoot(); tCr = setTimeout(connectCr, 2500); };
     }
     function connectPr() {
       if (wsPr) { wsPr.onclose = null; wsPr.close(); } clearTimeout(tPr);
-      const syms = assets.filter(a => a.type === "PERP").map(a => a.sym.toUpperCase()); if (!syms.length) return updFoot();
-      fetch("https://fapi.binance.com/fapi/v1/ticker/24hr").then(r => r.ok ? r.json() : []).then(list => list.forEach(it => { if (syms.includes(it.symbol)) setMktVal("PERP:" + it.symbol, { price: +it.lastPrice, vol: +it.quoteVolume || +it.volume, chg: +it.priceChangePercent }); })).catch(()=>{});
+      const syms = assets.filter(a => a.src === "BINANCE" && a.type === "PERP").map(a => a.sym.toUpperCase()); if (!syms.length) return updFoot();
+      fetch("https://fapi.binance.com/fapi/v1/ticker/24hr").then(r => r.ok ? r.json() : []).then(list => list.forEach(it => { if (syms.includes(it.symbol)) setMktVal("BINANCE:PERP:" + it.symbol, { price: +it.lastPrice, vol: +it.quoteVolume || +it.volume, chg: +it.priceChangePercent }); })).catch(()=>{});
       wsPr = new WebSocket("wss://fstream.binance.com/stream?streams=" + syms.map(s => s.toLowerCase() + "@miniTicker").join("/"));
       wsPr.onopen = updFoot;
-      wsPr.onmessage = ev => { const d = JSON.parse(ev.data).data || JSON.parse(ev.data); if (!d?.s) return; const c = +d.c, o = +d.o; setMktVal("PERP:" + d.s.toUpperCase(), { price: c, vol: +d.q || +d.v, chg: o ? ((c - o) / o) * 100 : 0 }); };
+      wsPr.onmessage = ev => { const d = JSON.parse(ev.data).data || JSON.parse(ev.data); if (!d?.s) return; const c = +d.c, o = +d.o; setMktVal("BINANCE:PERP:" + d.s.toUpperCase(), { price: c, vol: +d.q || +d.v, chg: o ? ((c - o) / o) * 100 : 0 }); };
       wsPr.onclose = () => { updFoot(); tPr = setTimeout(connectPr, 2500); };
     }
     async function fetchTvIndices(idxAssets) {
@@ -810,8 +1027,8 @@
       pairs.forEach(({ asset, tv }) => {
         const d = mapByTicker[tv], p = parseFloat(d?.[0]), chg = parseFloat(d?.[1]);
         if (!isNaN(p) && p > 0) {
-          const pc = !isNaN(chg) && Math.abs(100 + chg) > 1e-6 ? p / (1 + chg / 100) : mkt["INDEX:" + asset.sym]?.pc;
-          setMktVal("INDEX:" + asset.sym, { price: p, pc, chg: !isNaN(chg) ? chg : (mkt["INDEX:" + asset.sym]?.chg || 0) });
+          const pc = !isNaN(chg) && Math.abs(100 + chg) > 1e-6 ? p / (1 + chg / 100) : mkt[assetKey(asset)]?.pc;
+          setMktVal(assetKey(asset), { price: p, pc, chg: !isNaN(chg) ? chg : (mkt[assetKey(asset)]?.chg || 0) });
           anyOk = true;
         }
       });
@@ -825,19 +1042,21 @@
       return null;
     }
     async function pollIdx() {
-      const list = assets.filter(a => a.type === "INDEX"); if (!list.length) { idxOk = true; return updFoot(); }
+      const list = assets.filter(a => a.src === "BINANCE" && a.type === "INDEX"); if (!list.length) { idxOk = true; return updFoot(); }
       try { if (await fetchTvIndices(list)) { idxOk = true; return updFoot(); } } catch (_) {}
       const res = await Promise.all(list.map(async a => {
         const m = await fetchYahooFallback(IDX_META[normIdx(a.sym)]?.y || ("^" + normIdx(a.sym)));
         if (!m?.regularMarketPrice) return false;
         const p = +m.regularMarketPrice, pc = +(m.chartPreviousClose || m.previousClose || 0);
-        setMktVal("INDEX:" + a.sym, { price: p, pc, chg: p && pc ? ((p - pc) / pc) * 100 : 0 }); return true;
+        setMktVal(assetKey(a), { price: p, pc, chg: p && pc ? ((p - pc) / pc) * 100 : 0 }); return true;
       }));
       idxOk = res.some(Boolean); updFoot();
     }
     function startIdx() { clearInterval(idxTimer); pollIdx(); idxTimer = setInterval(pollIdx, 8000); }
 
     document.documentElement.setAttribute("data-theme", theme);
+    syncCatSel("newSrc", "newType");
+    syncCatSel("insSrc", "insType");
     syncBtns(); syncSummary(); renderList(); renderBanner(); updTotPnl(); tickClock();
     setInterval(tickClock, 1000); reconnectAll();
   </script>
