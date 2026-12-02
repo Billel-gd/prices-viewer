@@ -201,7 +201,7 @@
         <select id="newSrc" onchange="syncCatSel('newSrc','newType');syncIdxPresetBar('newSrc','newType','newIdxPreset','newSym')"><option value="BINANCE">Binance</option><option value="BINGX">BingX</option></select>
         <select id="newType" onchange="syncIdxPresetBar('newSrc','newType','newIdxPreset','newSym')"></select>
         <select id="newIdxPreset" style="display:none;" onchange="if(this.value){newSym.value=this.value;}"></select>
-        <input id="newSym" placeholder="SYMBOL (e.g. BTCUSDT / XAUUSD)" onkeydown="if(event.key==='Enter')addAsset()" />
+        <input id="newSym" placeholder="SYMBOL (e.g. BTCUSDT / EURUSD)" onkeydown="if(event.key==='Enter')addAsset()" />
         <button class="btn btn-acc" onclick="addAsset()">إضافة</button>
       </div>
       <div class="chips" id="quickIdxChips">
@@ -384,6 +384,7 @@
     const BINGX_SWAP_TYPES = new Set(["PERP", "STK_PERP", "IDX_PERP", "FX_PERP", "MET_PERP"]);
     const BINGX_STOCK_TYPES = new Set(["ALPACA", "STK_PERP"]);
     const BINGX_IDX_TYPES = new Set(["IDX_245", "IDX_PERP"]);
+    const BINGX_FX_TYPES = new Set(["FX_245", "FX_PERP"]);
     const CAT_META = {
       STOCK:    { ar: "سهم",              badge: "STOCK",    sub: "Binance Stocks" },
       INDEX:    { ar: "مؤشر",             badge: "INDEX",    sub: "Market Index" },
@@ -460,9 +461,11 @@
     if (!mkt || typeof mkt !== "object") mkt = {};
 
     let wsEq, wsCr, wsPr, wsBxSwap, wsBxSpot, tEq, tCr, tPr, tBxSwap, tBxSpot, pingBxSwap, pingBxSpot,
-        idxTimer, bxFeedTimer, idxOk = false, bxFeedOk = false, bxContracts = [], audioCtx, curTvSym = "BINANCE:BTCUSDT",
-        tvOpen = false, smOpen = false, menuOpen = false, cacheT, insState = { idx: -1, sym: "", pos: "below" },
-        lp = { t: null, x: 0, y: 0, fired: false, el: null }, drag = { active: false, s: -1, e: -1, sy: 0 };
+        idxTimer, bxFeedTimer, idxOk = false, bxFeedOk = false,
+        bxSwapSyms = new Set(), bxSpotSyms = new Set(),
+        audioCtx, curTvSym = "BINANCE:BTCUSDT", tvOpen = false, smOpen = false, menuOpen = false, cacheT,
+        insState = { idx: -1, sym: "", pos: "below" }, lp = { t: null, x: 0, y: 0, fired: false, el: null },
+        drag = { active: false, s: -1, e: -1, sy: 0 };
 
     const toastEl = document.getElementById("toast");
     const listElForSrc = src => document.getElementById("list-" + src);
@@ -470,6 +473,7 @@
     const assetKey = a => `${a.src}:${a.type}:${a.sym}`;
     const isPerpType = t => PERP_TYPES.has(t);
     const isIdxType = t => t === "INDEX" || BINGX_IDX_TYPES.has(t);
+    const isFxType = t => BINGX_FX_TYPES.has(t) || /^[A-Z]{6}$/.test(t);
     const catAr = t => CAT_META[t]?.ar || t;
 
     function normIdx(s) {
@@ -480,46 +484,67 @@
       return clean;
     }
 
-    function toBingxPairs(s, t) {
-      const clean = (s || "").trim().toUpperCase().replace(/\.P$/, "");
-      const out = new Set();
-      const pushBases = base => {
-        out.add(base + "-USDT");
-        out.add(base + "-USDC");
-        out.add(base + "-USD");
-      };
-      if (clean.includes("-")) {
-        out.add(clean);
-        const [b] = clean.split("-");
-        if (b) pushBases(b);
-      } else if (isIdxType(t)) {
+    function candidateBingxPairs(a) {
+      const clean = (a.sym || "").trim().toUpperCase().replace(/\.P$/, "");
+      const out = [];
+      if (clean.includes("-")) out.push(clean);
+      if (isIdxType(a.type)) {
         const canon = normIdx(clean);
-        const list = IDX_ALIASES[canon] || [clean];
-        list.forEach(al => { out.add(al); pushBases(al); });
+        (IDX_ALIASES[canon] || [clean]).forEach(al => {
+          out.push(al + "-USDT", al + "-USDC", al);
+        });
       } else {
-        let matchedQuote = false;
+        let matched = false;
         for (const q of ["USDT", "USDC", "USD"]) {
           if (clean.length > q.length && clean.endsWith(q)) {
             const base = clean.slice(0, -q.length);
-            out.add(base + "-" + q);
-            pushBases(base);
-            matchedQuote = true;
+            out.push(base + "-" + q, base + "-USDT", base + "-USDC");
+            matched = true;
             break;
           }
         }
-        if (!matchedQuote) pushBases(clean);
+        if (!matched) out.push(clean + "-USDT", clean + "-USDC", clean);
       }
-      if (Array.isArray(bxContracts) && bxContracts.length) {
-        const cSet = new Set(bxContracts.map(x => String(x.symbol || x.s || "").toUpperCase()));
-        const filtered = [...out].filter(p => cSet.has(p));
-        if (filtered.length) return filtered;
-      }
-      return [...out];
+      return [...new Set(out)];
     }
 
-    const fmtN = n => { n = parseFloat(n); return isNaN(n)?"---":Math.abs(n)>=1000?n.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2}):Math.abs(n)<10?n.toFixed(3):n.toFixed(2); };
+    function resolveBingxPairs(a) {
+      const cands = candidateBingxPairs(a);
+      const pool = BINGX_SWAP_TYPES.has(a.type) ? bxSwapSyms : bxSpotSyms;
+      const altPool = BINGX_SWAP_TYPES.has(a.type) ? bxSpotSyms : bxSwapSyms;
+      if (pool.size > 0) {
+        const hits = cands.filter(p => pool.has(p));
+        if (hits.length) return hits;
+        const altHits = cands.filter(p => altPool.has(p));
+        if (altHits.length) return altHits;
+        return [];
+      }
+      return cands;
+    }
+
+    function isPlausiblePrice(t, p) {
+      const val = parseFloat(p);
+      if (isNaN(val) || val <= 0) return false;
+      if (isIdxType(t) && val < 100) return false;
+      return true;
+    }
+
+    function fmtN(n, typeOrSym) {
+      const val = parseFloat(n);
+      if (isNaN(val)) return "---";
+      const s = String(typeOrSym || "").toUpperCase();
+      const isFx = BINGX_FX_TYPES.has(s) || /^[A-Z]{6}$/.test(s);
+      if (isFx) {
+        const dec = s.endsWith("JPY") ? 3 : 5;
+        return val.toFixed(dec);
+      }
+      if (Math.abs(val) >= 1000) return val.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      if (Math.abs(val) < 10) return val.toFixed(3);
+      return val.toFixed(2);
+    }
+
     const fmtV = v => { v = parseFloat(v); return isNaN(v)||v<=0?"":v>=1e9?(v/1e9).toFixed(2)+"B":v>=1e6?(v/1e6).toFixed(2)+"M":v>=1e3?(v/1e3).toFixed(1)+"K":v.toFixed(0); };
-    const fmtP = (t, p) => !p ? "---" : (isIdxType(t) || t === "FX_245" || t === "FX_PERP" ? fmtN(p) : "$" + fmtN(p));
+    const fmtP = (t, p, sym) => !p ? "---" : (isIdxType(t) || BINGX_FX_TYPES.has(t) || /^[A-Z]{6}$/.test(sym || "") ? fmtN(p, BINGX_FX_TYPES.has(t) ? (sym || t) : t) : "$" + fmtN(p, t));
     const showToast = msg => { document.getElementById("toastTxt").textContent = msg; toastEl.classList.add("show"); };
     const saveCache = () => { if (!cacheT) cacheT = setTimeout(() => { cacheT = null; sv("watch_market_cache_v1", mkt); }, 1500); };
 
@@ -718,8 +743,8 @@
         if (a.assetKey !== key || a.triggered) return;
         if ((a.dir === "gte" && price >= a.targetPrice) || (a.dir === "lte" && price <= a.targetPrice)) {
           a.triggered = true; hitAny = true;
-          const [src, t, s] = key.split(":"), unit = (isIdxType(t) || t === "FX_245" || t === "FX_PERP") ? "" : "$";
-          const msg = `🔔 ${s} (${src}): ${unit}${fmtN(price)} ${a.dir === "gte" ? "≥" : "≤"} ${unit}${fmtN(a.targetPrice)}`;
+          const [src, t, s] = key.split(":"), unit = (isIdxType(t) || BINGX_FX_TYPES.has(t) || /^[A-Z]{6}$/.test(s)) ? "" : "$";
+          const msg = `🔔 ${s} (${src}): ${unit}${fmtN(price, s)} ${a.dir === "gte" ? "≥" : "≤"} ${unit}${fmtN(a.targetPrice, s)}`;
           showToast(msg); beep();
           if ("Notification" in window && Notification.permission === "granted") try { new Notification(s, { body: msg }); } catch(_){}
         }
@@ -860,7 +885,7 @@
       const s = (sym || "").trim().toUpperCase(); if (!s) return "BINANCE:BTCUSDT";
       if (s.includes(":")) return s;
       if (isIdxType(type)) return IDX_META[normIdx(s)]?.tv || `TVC:${normIdx(s)}`;
-      if (type === "FX_245" || type === "FX_PERP") return `FX:${s.replace(/[^A-Z]/g, "")}`;
+      if (BINGX_FX_TYPES.has(type) || /^[A-Z]{6}$/.test(s)) return `FX:${s.replace(/[^A-Z]/g, "")}`;
       if (type === "MET_245" || type === "MET_PERP") return `OANDA:${s.replace(/[^A-Z]/g, "")}`;
       const bx = (src || "").toUpperCase() === "BINGX";
       if (isPerpType(type)) return s.endsWith(".P") ? `${bx ? "BINGX" : "BINANCE"}:${s}` : `${bx ? "BINGX" : "BINANCE"}:${s}.P`;
@@ -935,16 +960,15 @@
     function subLineFor(a, d) {
       const cm = CAT_META[a.type] || { badge: a.type, sub: a.src };
       if (a.src === "BINANCE" && a.type === "STOCK") {
-        return d.bid && d.ask ? `Bid $${fmtN(d.bid)} / Ask $${fmtN(d.ask)}` : "Binance Stocks";
+        return d.bid && d.ask ? `Bid $${fmtN(d.bid, a.type)} / Ask $${fmtN(d.ask, a.type)}` : "Binance Stocks";
       }
       if (a.src === "BINGX" && BINGX_STOCK_TYPES.has(a.type)) {
-        if (d.bid && d.ask) return `Bid $${fmtN(d.bid)} / Ask $${fmtN(d.ask)}`;
-        const p = parseFloat(d.price || 0);
-        if (p > 0) {
-          const sp = Math.max(p * 0.0005, 0.005);
-          return `Bid $${fmtN(p - sp)} / Ask $${fmtN(p + sp)}`;
-        }
+        if (d.bid && d.ask) return `Bid $${fmtN(d.bid, a.type)} / Ask $${fmtN(d.ask, a.type)}`;
       }
+      if (a.src === "BINGX" && !d.price && !d.unavailMsg && (BINGX_SWAP_TYPES.has(a.type) ? bxSwapSyms.size > 0 : bxSpotSyms.size > 0) && !resolveBingxPairs(a).length) {
+        return `${cm.sub} • غير متاح في بث BingX العام`;
+      }
+      if (d.unavailMsg && !d.price) return `${cm.sub} • ${d.unavailMsg}`;
       if (isIdxType(a.type)) return IDX_META[normIdx(a.sym)]?.n || cm.sub;
       return d.sub || cm.sub;
     }
@@ -958,7 +982,7 @@
         ? `<span class="tag s-tag ${S_META[sc].c}">${S_META[sc].ic}<span>${S_META[sc].l}</span></span>`
         : `<span class="tag ${a.src === "BINGX" ? "BINGX" : a.type}">${cm.badge}</span>`;
       const sub = subLineFor(a, d);
-      const prev = (a.type === "STOCK" || a.type === "INDEX" || a.type === "IDX_245" || a.type === "FX_245" || a.type === "MET_245") && d.pc ? `Prev: ${fmtP(a.type, d.pc)}` : "";
+      const prev = (a.type === "STOCK" || a.type === "INDEX" || a.type === "IDX_245" || a.type === "FX_245" || a.type === "MET_245") && d.pc ? `Prev: ${fmtP(a.type, d.pc, a.sym)}` : "";
       const vol = (a.type === "CRYPTO" || a.type === "PERP" || isPerpType(a.type)) && fmtV(d.vol) ? `Vol: $${fmtV(d.vol)}` : "";
       return `<div class="item ${hasAl ? "alerted" : ""}" id="row-${k}" data-key="${k}" onpointerdown="pDown(event,${i})" onpointermove="pMove(event)" onpointerup="pUp()" onpointercancel="clrLp()" oncontextmenu="if(!document.querySelector('.list.edit')){event.preventDefault();openIns(${i},'below');}">
         <div class="sym-w">
@@ -967,7 +991,7 @@
           <button class="del" onclick="removeAsset('${a.src}','${a.sym}','${a.type}')">حذف</button>
           <div><div class="sym" onclick="openTv('${a.sym}','${a.type}','${a.src}')">${a.sym} ${tag} ${hasAl ? `<span class="tag bell">🔔</span>` : ""}</div><div class="sub" id="sub-${k}">${sub}</div><div class="pos-s" id="pnl-${k}">${r ? pnlHtml(r) : ""}</div></div>
         </div>
-        <div class="p-col"><div class="price" id="p-${k}">${fmtP(a.type, p)}</div><div class="prev" id="prev-${k}">${prev}</div><div class="vol" id="vol-${k}">${vol}</div></div>
+        <div class="p-col"><div class="price" id="p-${k}">${fmtP(a.type, p, a.sym)}</div><div class="prev" id="prev-${k}">${prev}</div><div class="vol" id="vol-${k}">${vol}</div></div>
         <div class="c-col"><div class="badge ${bCls}" id="b-${k}">${p ? sgn + chg.toFixed(2) + "%" : "0.00%"}</div></div></div>`;
     }
 
@@ -987,8 +1011,8 @@
     function updRow(k, oldP) {
       const d = mkt[k], pEl = document.getElementById("p-" + k); if (!d || !pEl) return;
       const [src, t, sym] = k.split(":"), p = parseFloat(d.price);
-      if (p) { pEl.textContent = fmtP(t, p); checkAlerts(k, p); const pnlEl = document.getElementById("pnl-" + k); if (pnlEl) { const r = calcPnl(k, p); pnlEl.innerHTML = r ? pnlHtml(r) : ""; } updTotPnl(); }
-      if (d.pc) document.getElementById("prev-" + k).textContent = `Prev: ${fmtP(t, d.pc)}`;
+      if (p) { pEl.textContent = fmtP(t, p, sym); checkAlerts(k, p); const pnlEl = document.getElementById("pnl-" + k); if (pnlEl) { const r = calcPnl(k, p); pnlEl.innerHTML = r ? pnlHtml(r) : ""; } updTotPnl(); }
+      if (d.pc) document.getElementById("prev-" + k).textContent = `Prev: ${fmtP(t, d.pc, sym)}`;
       if (t !== "STOCK" && !isIdxType(t)) document.getElementById("vol-" + k).textContent = fmtV(d.vol) ? `Vol: $${fmtV(d.vol)}` : "";
       const subEl = document.getElementById("sub-" + k);
       if (subEl) subEl.textContent = subLineFor({ src, type: t, sym }, d);
@@ -1038,25 +1062,36 @@
       const chg = !isNaN(chgRaw) ? chgRaw : (openP > 0 ? ((mid - openP) / openP) * 100 : 0);
       const vol = parseFloat(d.q ?? d.quoteVolume ?? d.v ?? d.volume ?? 0);
       list.forEach(a => {
-        if (toBingxPairs(a.sym, a.type).includes(pair)) {
+        if (!isPlausiblePrice(a.type, mid)) return;
+        if (resolveBingxPairs(a).includes(pair)) {
           setMktVal(assetKey(a), {
             price: mid,
             bid: bid > 0 ? bid : mkt[assetKey(a)]?.bid,
             ask: ask > 0 ? ask : mkt[assetKey(a)]?.ask,
             vol: vol > 0 ? vol : mkt[assetKey(a)]?.vol,
-            chg
+            chg,
+            unavailMsg: ""
           });
         }
       });
     }
 
-    async function loadBxContractsList() {
-      try {
-        const r = await fetch("https://open-api.bingx.com/openApi/swap/v2/quote/contracts", { cache: "no-store" });
-        if (!r.ok) return;
-        const j = await r.json();
-        if (Array.isArray(j?.data) && j.data.length) bxContracts = j.data;
-      } catch (_) {}
+    async function refreshBxCatalogs() {
+      const tasks = [
+        fetch("https://open-api.bingx.com/openApi/swap/v2/quote/contracts", { cache: "no-store" })
+          .then(r => r.ok ? r.json() : null).catch(() => null),
+        fetch("https://open-api.bingx.com/openApi/spot/v1/common/symbols", { cache: "no-store" })
+          .then(r => r.ok ? r.json() : null).catch(() => null)
+      ];
+      const [rSwap, rSpot] = await Promise.all(tasks);
+      const swapArr = Array.isArray(rSwap?.data) ? rSwap.data : [];
+      if (swapArr.length) {
+        bxSwapSyms = new Set(swapArr.map(x => String(x.symbol || x.s || "").toUpperCase()).filter(Boolean));
+      }
+      const spotArr = Array.isArray(rSpot?.data?.symbols) ? rSpot.data.symbols : (Array.isArray(rSpot?.data) ? rSpot.data : []);
+      if (spotArr.length) {
+        bxSpotSyms = new Set(spotArr.map(x => String(x.symbol || x.s || "").toUpperCase()).filter(Boolean));
+      }
     }
 
     function connectBingxSwap() {
@@ -1069,7 +1104,7 @@
       wsBxSwap.onopen = () => {
         updFoot();
         const subs = new Set();
-        list.forEach(a => toBingxPairs(a.sym, a.type).forEach(pair => { subs.add(`${pair}@ticker`); subs.add(`${pair}@bookTicker`); }));
+        list.forEach(a => resolveBingxPairs(a).forEach(pair => { subs.add(`${pair}@ticker`); subs.add(`${pair}@bookTicker`); }));
         [...subs].forEach((dataType, idx) => {
           wsBxSwap.send(JSON.stringify({ id: "bx_s_" + idx + "_" + Date.now(), reqType: "sub", dataType }));
         });
@@ -1093,7 +1128,7 @@
       wsBxSpot.onopen = () => {
         updFoot();
         const subs = new Set();
-        list.forEach(a => toBingxPairs(a.sym, a.type).forEach(pair => { subs.add(`${pair}@ticker`); subs.add(`${pair}@bookTicker`); }));
+        list.forEach(a => resolveBingxPairs(a).forEach(pair => { subs.add(`${pair}@ticker`); subs.add(`${pair}@bookTicker`); }));
         [...subs].forEach((dataType, idx) => {
           wsBxSpot.send(JSON.stringify({ id: "bx_sp_" + idx + "_" + Date.now(), reqType: "sub", dataType }));
         });
@@ -1110,7 +1145,7 @@
     async function pollBingxDirect() {
       const list = assets.filter(a => a.src === "BINGX");
       if (!list.length) { bxFeedOk = true; return updFoot(); }
-      await loadBxContractsList();
+      await refreshBxCatalogs();
       let anyOk = false;
       try {
         const [rSwap, rBook, rSpot] = await Promise.all([
@@ -1127,14 +1162,15 @@
         spotArr.forEach(it => { if (it?.symbol) spotMap[String(it.symbol).toUpperCase()] = it; });
 
         list.forEach(a => {
-          const pairs = toBingxPairs(a.sym, a.type);
+          const pairs = resolveBingxPairs(a);
+          let matched = false;
           for (const pair of pairs) {
             const sRow = swapMap[pair], bRow = bookMap[pair], spRow = spotMap[pair];
             const srcRow = BINGX_SWAP_TYPES.has(a.type) ? (sRow || spRow) : (spRow || sRow);
             const p = parseFloat(srcRow?.lastPrice ?? srcRow?.c ?? srcRow?.price ?? bRow?.bidPrice ?? bRow?.askPrice);
             const bid = parseFloat(bRow?.bidPrice ?? srcRow?.bidPrice ?? 0);
             const ask = parseFloat(bRow?.askPrice ?? srcRow?.askPrice ?? 0);
-            if (!isNaN(p) && p > 0) {
+            if (isPlausiblePrice(a.type, p)) {
               const chgRaw = parseFloat(srcRow?.priceChangePercent ?? srcRow?.P);
               const openP = parseFloat(srcRow?.openPrice ?? srcRow?.o);
               const chg = !isNaN(chgRaw) ? chgRaw : (openP > 0 ? ((p - openP) / openP) * 100 : 0);
@@ -1144,15 +1180,21 @@
                 bid: bid > 0 ? bid : mkt[assetKey(a)]?.bid,
                 ask: ask > 0 ? ask : mkt[assetKey(a)]?.ask,
                 vol: vol > 0 ? vol : mkt[assetKey(a)]?.vol,
-                chg
+                chg,
+                unavailMsg: ""
               });
               anyOk = true;
+              matched = true;
               break;
             }
+          }
+          if (!matched && !mkt[assetKey(a)]?.price && !pairs.length) {
+            setMktVal(assetKey(a), { unavailMsg: "غير متاح في بث BingX العام" });
           }
         });
       } catch (_) {}
       bxFeedOk = anyOk;
+      renderList();
       updFoot();
     }
 
@@ -1204,7 +1246,7 @@
       let anyOk = false;
       pairs.forEach(({ asset, tv }) => {
         const d = mapByTicker[tv], p = parseFloat(d?.[0]), chg = parseFloat(d?.[1]);
-        if (!isNaN(p) && p > 0) {
+        if (isPlausiblePrice(asset.type, p)) {
           const pc = !isNaN(chg) && Math.abs(100 + chg) > 1e-6 ? p / (1 + chg / 100) : mkt[assetKey(asset)]?.pc;
           setMktVal(assetKey(asset), { price: p, pc, chg: !isNaN(chg) ? chg : (mkt[assetKey(asset)]?.chg || 0) });
           anyOk = true;
@@ -1226,6 +1268,7 @@
         const m = await fetchYahooFallback(IDX_META[normIdx(a.sym)]?.y || ("^" + normIdx(a.sym)));
         if (!m?.regularMarketPrice) return false;
         const p = +m.regularMarketPrice, pc = +(m.chartPreviousClose || m.previousClose || 0);
+        if (!isPlausiblePrice(a.type, p)) return false;
         setMktVal(assetKey(a), { price: p, pc, chg: p && pc ? ((p - pc) / pc) * 100 : 0 }); return true;
       }));
       idxOk = res.some(Boolean); updFoot();
